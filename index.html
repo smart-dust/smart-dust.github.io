@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>대전대흥교회 청소년부</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="site-header"></div>
@@ -51,7 +51,7 @@
   <div id="site-footer"></div>
 
   <script type="module">
-    import { mountLayout, getSite, getPosts, renderPostList, renderWorship, renderLocation, esc, nl2br, safeUrl, safeImg, ytId, playlistId } from "./js/app.js";
+    import { mountLayout, getSite, getPosts, renderPostList, renderWorship, renderLocation, esc, nl2br, safeUrl, safeImg, ytId, playlistId } from "./app.js";
     mountLayout("home");
     const $ = (id) => document.getElementById(id);
     const site = await getSite();

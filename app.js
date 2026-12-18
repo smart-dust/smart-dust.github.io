@@ -259,7 +259,7 @@ export function mountLayout(active) {
   const hd = document.getElementById("site-header");
   if (hd) {
     hd.innerHTML = `<div class="hd"><div class="wrap">
-      <a class="brand" href="index.html"><img src="images/logo.png" alt="" onerror="this.remove()"><span>${esc(DEFAULTS.churchName)}</span></a>
+      <a class="brand" href="index.html"><img src="logo.png" alt="" onerror="this.remove()"><span>${esc(DEFAULTS.churchName)}</span></a>
       <button class="burger" id="burger" aria-label="메뉴">메뉴</button>
       <ul class="menu" id="menu">
         ${NAV.map((n) => `<li><a href="${n.href}" class="${n.key === active ? "on" : ""}">${n.label}</a><ul class="sub">${n.sub.map((s) => `<li><a href="${s[1]}">${s[0]}</a></li>`).join("")}</ul></li>`).join("")}

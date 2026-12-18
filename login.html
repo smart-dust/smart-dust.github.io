@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>로그인 - 대전대흥교회 청소년부</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="site-header"></div>
@@ -43,7 +43,7 @@
   <div id="site-footer"></div>
 
   <script type="module">
-    import { mountLayout, configured, auth, db, A, F, ready, session, NOT_CONFIGURED_HTML } from "./js/app.js";
+    import { mountLayout, configured, auth, db, A, F, ready, session, NOT_CONFIGURED_HTML } from "./app.js";
     mountLayout("login");
     const $ = (id) => document.getElementById(id);
     const msg = (t, ok) => { $("msg").className = "msg " + (ok ? "ok" : "err"); $("msg").textContent = t; };

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>공지사항 - 대전대흥교회 청소년부</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="site-header"></div>
@@ -34,7 +34,7 @@
   <div id="site-footer"></div>
 
   <script type="module">
-    import { mountLayout, renderPostList } from "./js/app.js";
+    import { mountLayout, renderPostList } from "./app.js";
     mountLayout("notice");
     const $ = (id) => document.getElementById(id);
     renderPostList($("notice-list"), "notice", { empty: "등록된 공지가 없습니다." });

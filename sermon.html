@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>설교 - 대전대흥교회 청소년부</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="site-header"></div>
@@ -29,7 +29,7 @@
   <div id="site-footer"></div>
 
   <script type="module">
-    import { mountLayout, renderSermons, renderPostList } from "./js/app.js";
+    import { mountLayout, renderSermons, renderPostList } from "./app.js";
     mountLayout("sermon");
     renderSermons(document.getElementById("sermon-list"));
     renderPostList(document.getElementById("lesson-list"), "lesson", { empty: "아직 올라온 공과 자료가 없습니다." });

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>관리자 - 대전대흥교회 청소년부</title>
   <meta name="robots" content="noindex">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="site-header"></div>
@@ -81,7 +81,7 @@
   <div id="site-footer"></div>
 
   <script type="module">
-    import { mountLayout, configured, db, F, ready, session, getSite, saveSite, addPost, renderPostList, renderGallery, fileToDataURL, esc, safeImg, NOT_CONFIGURED_HTML } from "./js/app.js";
+    import { mountLayout, configured, db, F, ready, session, getSite, saveSite, addPost, renderPostList, renderGallery, fileToDataURL, esc, safeImg, NOT_CONFIGURED_HTML } from "./app.js";
     mountLayout("admin");
     const $ = (id) => document.getElementById(id);
     await ready;
