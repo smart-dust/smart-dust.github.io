@@ -12,7 +12,6 @@
 
   <header class="page-title wrap">
     <h1>관리자 모드</h1>
-    <p>여기서 바꾼 내용은 저장하면 바로 홈페이지에 반영됩니다.</p>
   </header>
 
   <main class="wrap">
@@ -32,7 +31,7 @@
             <label>메인 배경(대표) 사진</label>
             <div id="hero-prev"></div>
             <input type="file" id="hero-file" accept="image/*">
-            <small>새 사진을 고르면 저장할 때 바뀝니다. 가로로 긴 사진보다 세로로 약간 긴 사진이 잘 어울려요.</small>
+            <small>메인 화면 전체 배경으로 쓰여요. 가로로 넓은 사진이 잘 어울려요. 새 사진을 고르고 저장하면 바뀝니다.</small>
             <p style="margin-top:8px"><button type="button" class="btn sm danger" id="hero-del">사진 지우기</button></p>
           </div>
           <div id="site-fields"></div>
@@ -109,16 +108,22 @@
 
       // ----- 1. 메인·소개 -----
       const FIELDS = [
-        ["slogan", "메인 슬로건", "text"],
-        ["subtitle", "슬로건 위에 작게 들어가는 문구", "text"],
-        ["intro", "교회 소개 (메인과 교회소개 페이지 맨 위)", "textarea"],
+        ["slogan", "메인 슬로건", "text", "메인 화면에 가장 크게 나오는 문구"],
+        ["subtitle", "슬로건 아래 설명", "text"],
+        ["verse", "이번 주 말씀 (성경 구절)", "textarea", "비워 두면 '이번 주 말씀' 영역이 숨겨져요. 매주 여기서 바꾸면 됩니다."],
+        ["verseRef", "말씀 출처", "text", "예: 요한복음 3:16"],
+        ["newcomer", "새친구 안내", "textarea", "한 줄에 하나씩 →  제목 | 설명  (3줄을 추천해요)"],
+        ["worship", "예배 안내", "textarea", "한 줄에 하나씩 →  이름 | 시간 | 장소  (첫 줄이 메인 화면에 크게 나와요)"],
+        ["intro", "교회 소개", "textarea"],
         ["mission", "사명", "textarea"],
         ["vision", "비전", "textarea"],
-        ["worship", "예배 안내", "textarea", "한 줄에 하나씩, 이렇게 적어 주세요 →  이름 | 시간 | 장소"],
         ["leaders", "학생 임원", "textarea", "한 줄에 하나씩 →  직책 | 이름"],
         ["staff", "섬기는 사람들", "textarea", "한 줄에 하나씩 →  직책 | 이름"],
-        ["playlist", "유튜브 재생목록 주소 (Play list)", "text", "재생목록 페이지의 주소를 그대로 붙여넣으세요."],
-        ["churchUrl", "교회 홈페이지 주소", "text"],
+        ["kakao", "카카오톡 오픈채팅 주소", "text", "넣으면 상단과 새친구 안내에 '카카오톡 문의' 버튼이 생겨요. https:// 로 시작해야 해요."],
+        ["instagram", "인스타그램 주소", "text", "https:// 로 시작하는 전체 주소 (비우면 안 보여요)"],
+        ["youtube", "유튜브 채널 주소", "text", "https:// 로 시작하는 전체 주소 (비우면 안 보여요)"],
+        ["playlist", "유튜브 재생목록 주소", "text", "재생목록 페이지의 주소를 그대로 붙여넣으세요."],
+        ["churchUrl", "대전대흥교회 홈페이지 주소", "text"],
         ["address", "주소 (화면에 보이는 글)", "text"],
         ["mapQuery", "지도 검색용 주소", "text", "건물 이름 없이 도로명 주소만 적으면 지도가 잘 나와요."],
         ["phone", "전화번호", "text"],

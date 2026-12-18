@@ -1,6 +1,6 @@
 // ============================================================
 // 공통 기능: Firebase 연결, 로그인 상태, 상단/하단, 글 목록 등
-// 페이지마다 이 파일을 불러서 씁니다.
+// 모든 페이지가 이 파일을 불러서 씁니다.
 // ============================================================
 import { firebaseConfig } from "./firebase-config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -24,15 +24,21 @@ if (configured) {
 export const DEFAULTS = {
   churchName: "대전대흥교회 청소년부",
   slogan: "하나님이 보시기에 기쁘신 교회",
-  subtitle: "대전대흥교회 청소년부",
+  subtitle: "말씀 안에서 자라고, 서로 사랑하며, 세상의 빛이 되는 청소년 공동체",
   heroImage: "",
   intro: "대전대흥교회 청소년부는 청소년들이 말씀 안에서 자라고, 서로 사랑하며, 세상 속에서 빛이 되도록 돕는 공동체입니다.",
   mission: "말씀으로 세워지고 예배로 하나 되는 청소년 공동체",
   vision: "다음 세대를 이끄는 믿음의 사람을 길러냅니다.",
   worship: "주일 예배 | 일요일 오전 11:00 | 교육선교관 2층\n금요 모임 | 금요일 저녁 7:30 | 교육선교관 2층",
+  verse: "",
+  verseRef: "",
+  newcomer: "예배에 오세요 | 일요일 오전 11:00, 교육선교관 2층으로 편하게 오세요.\n환영해 드려요 | 교사와 친구들이 반갑게 맞이하고 자리를 안내해 드려요.\n소그룹과 연결돼요 | 또래 친구들과 함께하는 소그룹에서 신앙을 나눠요.",
   leaders: "회장 | 홍길동\n부회장 | 김철수\n총무 | 이영희",
   staff: "담당 교역자 | 김목사\n부장 | 이집사\n교사 | 박선생",
   playlist: "",
+  kakao: "",
+  instagram: "",
+  youtube: "",
   churchUrl: "http://www.dhchurch.org/",
   address: "대전광역시 중구 충무로 11번길 43 (교육선교관 2층)",
   mapQuery: "대전광역시 중구 충무로 11번길 43",
@@ -66,9 +72,18 @@ export const ready = new Promise((resolve) => {
     session.user = u; session.profile = null; session.isAdmin = false;
     if (u) {
       try {
-        const s = await F.getDoc(F.doc(db, "users", u.uid));
-        if (s.exists()) { session.profile = s.data(); session.isAdmin = s.data().role === "admin"; }
-      } catch (e) { console.warn(e); }
+        const ref = F.doc(db, "users", u.uid);
+        const s = await F.getDoc(ref);
+        if (s.exists()) {
+          session.profile = s.data();
+          session.isAdmin = s.data().role === "admin";
+        } else {
+          // 가입 도중 문제가 있어 회원 정보가 없으면 자동으로 만들어 줍니다
+          const p = { name: u.displayName || (u.email || "회원").split("@")[0], email: u.email || "", role: "member", createdAt: F.serverTimestamp() };
+          await F.setDoc(ref, p);
+          session.profile = p;
+        }
+      } catch (e) { console.warn("회원 정보를 불러오지 못했습니다", e); }
     }
     resolve(session);
   });
@@ -96,6 +111,9 @@ export function playlistId(url) {
   const m = s.match(/[?&]list=([\w-]+)/);
   if (m) return m[1];
   return /^[\w-]{12,}$/.test(s) ? s : null;
+}
+export function parseRows(text) {
+  return String(text || "").split("\n").map((l) => l.trim()).filter(Boolean).map((l) => l.split("|").map((s) => s.trim()));
 }
 
 // 사진을 줄여서 글자(데이터)로 바꿉니다. (Firebase Storage 없이 무료로 쓰기 위한 방법)
@@ -125,7 +143,7 @@ export function fileToDataURL(file, maxW = 1000, quality = 0.75, limit = 850000)
   });
 }
 
-// ---------- 글(공지/설교/공과/게시판/갤러리) ----------
+// ---------- 글(공지/행사/주보/설교/공과/게시판/갤러리) ----------
 export async function getPosts(type) {
   if (!configured) return [];
   try {
@@ -223,29 +241,32 @@ export async function renderGallery(el, { limit = 0 } = {}) {
   });
 }
 
-// 예배 안내 / 사람 목록 / 오시는 길
+// 예배 안내 / 사람 목록 / 새친구 단계 / 오시는 길
 export function renderWorship(text) {
-  const rows = String(text || "").split("\n").map((l) => l.trim()).filter(Boolean).map((l) => l.split("|").map((s) => s.trim()));
+  const rows = parseRows(text);
   if (!rows.length) return `<p class="empty">준비 중입니다.</p>`;
   return rows.map((r) => `<div class="row3"><strong>${esc(r[0] || "")}</strong><span>${esc(r[1] || "")}</span><span class="mute">${esc(r[2] || "")}</span></div>`).join("");
 }
 export function renderPeople(text) {
-  const rows = String(text || "").split("\n").map((l) => l.trim()).filter(Boolean).map((l) => l.split("|").map((s) => s.trim()));
+  const rows = parseRows(text);
   if (!rows.length) return `<p class="empty">준비 중입니다.</p>`;
   return rows.map((r) => `<div class="row2"><span>${esc(r[0] || "")}</span><strong>${esc(r[1] || "")}</strong></div>`).join("");
+}
+export function renderSteps(text) {
+  return parseRows(text).map((r, i) => `<div class="step"><span class="num">${i + 1}</span><h3>${esc(r[0] || "")}</h3><p>${esc(r[1] || "")}</p></div>`).join("");
 }
 export function renderLocation(el, site) {
   const q = encodeURIComponent(site.mapQuery || site.address);
   el.innerHTML = `
-    <p>${esc(site.address)}</p>
+    <p class="addr">${esc(site.address)}</p>
     <div class="map"><iframe src="https://maps.google.com/maps?q=${q}&z=17&output=embed" title="지도" loading="lazy"></iframe></div>
     <div class="actions">
-      <a class="btn" target="_blank" rel="noopener" href="https://map.kakao.com/link/search/${q}">카카오 길찾기</a>
-      <a class="btn" target="_blank" rel="noopener" href="https://map.naver.com/v5/search/${q}">네이버 길찾기</a>
+      <a class="btn" target="_blank" rel="noopener" href="https://map.kakao.com/link/search/${q}">카카오맵</a>
+      <a class="btn" target="_blank" rel="noopener" href="https://map.naver.com/v5/search/${q}">네이버지도</a>
     </div>`;
 }
 
-export const NOT_CONFIGURED_HTML = `<div class="note-box"><strong>아직 Firebase가 연결되지 않았어요.</strong><br><code>js/firebase-config.js</code> 파일에 Firebase 정보를 넣으면 로그인과 관리자 기능이 켜집니다.</div>`;
+export const NOT_CONFIGURED_HTML = `<div class="note-box"><strong>아직 Firebase가 연결되지 않았어요.</strong><br><code>firebase-config.js</code> 파일에 Firebase 정보를 넣으면 로그인과 관리자 기능이 켜집니다.</div>`;
 
 // ---------- 상단 메뉴 / 하단 ----------
 const NAV = [
@@ -263,7 +284,9 @@ export function mountLayout(active) {
       <button class="burger" id="burger" aria-label="메뉴">메뉴</button>
       <ul class="menu" id="menu">
         ${NAV.map((n) => `<li><a href="${n.href}" class="${n.key === active ? "on" : ""}">${n.label}</a><ul class="sub">${n.sub.map((s) => `<li><a href="${s[1]}">${s[0]}</a></li>`).join("")}</ul></li>`).join("")}
+        <li><a href="index.html#newcomer">새친구 안내</a></li>
         <li id="auth-slot"><a href="login.html?next=${encodeURIComponent(location.pathname.split("/").pop() || "index.html")}">로그인</a></li>
+        <li id="cta-slot"></li>
       </ul></div></div>`;
     document.getElementById("burger").onclick = () => hd.firstElementChild.classList.toggle("open");
     ready.then(() => {
@@ -274,14 +297,19 @@ export function mountLayout(active) {
         document.getElementById("logout-btn").onclick = logout;
       }
     });
+    getSite().then((s) => {
+      const k = safeUrl(s.kakao);
+      if (k) document.getElementById("cta-slot").innerHTML = `<a class="btn accent sm" href="${esc(k)}" target="_blank" rel="noopener">카카오톡 문의</a>`;
+    });
   }
   const ft = document.getElementById("site-footer");
   if (ft) {
     getSite().then((s) => {
+      const links = [["카카오톡", s.kakao], ["인스타그램", s.instagram], ["유튜브", s.youtube], ["대전대흥교회", s.churchUrl]]
+        .filter(([, u]) => safeUrl(u)).map(([n, u]) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${n}</a>`).join("");
       ft.innerHTML = `<footer class="ft"><div class="wrap">
-        <div><strong>${esc(s.churchName)}</strong>${esc(s.address)}</div>
-        <div>전화 ${esc(s.phone)}<br>이메일 ${esc(s.email)}</div>
-        <div><a href="${esc(safeUrl(s.churchUrl))}" target="_blank" rel="noopener">대전대흥교회 바로가기</a><br>© ${new Date().getFullYear()} ${esc(s.churchName)}</div>
+        <div class="ft-top"><strong>${esc(s.churchName)}</strong><div class="ft-links">${links}</div></div>
+        <div class="ft-bottom"><span>${esc(s.address)}</span><span>${esc(s.phone)}</span><span>${esc(s.email)}</span><span>© ${new Date().getFullYear()} ${esc(s.churchName)}</span></div>
       </div></footer>`;
     });
   }
