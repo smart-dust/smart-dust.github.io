@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>대전대흥교회 청소년부</title>
+  <meta name="description" content="대전대흥교회 청소년부 홈페이지">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ========== 1. 상단 메뉴 ========== -->
+  <header class="header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo">
+        <!-- 로고 이미지가 없으면 글씨만 보입니다 -->
+        <img src="images/logo.png" alt="" onerror="this.style.display='none'">
+        <span>대전대흥교회 청소년부</span>
+      </a>
+
+      <button class="menu-btn" id="menuBtn" aria-label="메뉴 열기">☰</button>
+
+      <nav class="nav" id="nav">
+        <a href="#about">교회소개</a>
+        <a href="#worship">예배 안내</a>
+        <a href="#notice">공지사항</a>
+        <a href="#video">설교영상</a>
+        <a href="#location">오시는 길</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ========== 2. 메인 화면 (큰 사진 + 슬로건) ========== -->
+  <section class="hero">
+    <div class="hero-text">
+      <h1>"하나님이 보시기에 기쁘신 교회"</h1>
+      <p>대전대흥교회 청소년부</p>
+      <a class="btn" href="http://www.dhchurch.org/" target="_blank" rel="noopener">대전대흥교회 바로가기</a>
+    </div>
+  </section>
+
+  <main>
+
+    <!-- ========== 3. 교회소개 ========== -->
+    <section id="about" class="section">
+      <div class="container">
+        <h2>교회소개</h2>
+        <!-- ▼ 여기 글을 원하는 내용으로 바꾸세요 -->
+        <p>
+          대전대흥교회 청소년부는 청소년들이 말씀 안에서 자라고,
+          서로 사랑하며, 세상 속에서 빛이 되도록 돕는 공동체입니다.
+        </p>
+      </div>
+    </section>
+
+    <!-- ========== 4. 예배 안내 ========== -->
+    <section id="worship" class="section gray">
+      <div class="container">
+        <h2>예배 안내</h2>
+        <div class="cards">
+          <!-- ▼ 카드 하나가 예배 하나입니다. 복사해서 늘릴 수 있어요 -->
+          <div class="card">
+            <h3>주일 예배</h3>
+            <p>일요일 오전 11:00</p>
+            <p>교육선교관 2층</p>
+          </div>
+          <div class="card">
+            <h3>금요 모임</h3>
+            <p>금요일 저녁 7:30</p>
+            <p>교육선교관 2층</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 5. 공지사항 ========== -->
+    <section id="notice" class="section">
+      <div class="container">
+        <h2>공지사항</h2>
+        <ul class="notice-list">
+          <!-- ▼ 공지 한 줄이 li 하나입니다. 위에 복사해서 추가하세요 -->
+          <li><span class="date">2026.12.18</span> 홈페이지가 새로 만들어졌습니다.</li>
+          <li><span class="date">2026.12.15</span> 겨울 수련회 안내는 곧 올라옵니다.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ========== 6. 설교 영상 ========== -->
+    <section id="video" class="section gray">
+      <div class="container">
+        <h2>설교영상</h2>
+        <!-- ▼ 유튜브 영상 주소의 마지막 부분(영상 ID)만 바꾸면 됩니다 -->
+        <div class="video-wrap">
+          <iframe src="https://www.youtube.com/embed/영상ID" title="설교 영상" allowfullscreen></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 7. 오시는 길 ========== -->
+    <section id="location" class="section">
+      <div class="container">
+        <h2>오시는 길</h2>
+        <p>대전대흥교회 교육선교관 2층<br>대전광역시 중구 충무로 11번길 43</p>
+
+        <div class="map-wrap">
+          <iframe
+            src="https://maps.google.com/maps?q=대전광역시 중구 충무로 11번길 43&z=18&output=embed"
+            title="지도" loading="lazy"></iframe>
+        </div>
+
+        <p class="map-links">
+          <a class="btn small" href="https://map.kakao.com/link/search/대전광역시 중구 충무로 11번길 43" target="_blank" rel="noopener">카카오 길찾기</a>
+          <a class="btn small" href="https://map.naver.com/v5/search/대전대흥교회교육선교관" target="_blank" rel="noopener">네이버 길찾기</a>
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========== 8. 맨 아래 ========== -->
+  <footer class="footer">
+    <div class="container">
+      <p>주소: 대전광역시 중구 충무로 11번길 43 (교육선교관 2층)</p>
+      <!-- ▼ 실제 전화번호/이메일로 바꾸세요 -->
+      <p>전화: 042-123-4567 | 이메일: youth@dhchurch.org</p>
+      <p>© 2026 대전대흥교회 청소년부.</p>
+    </div>
+  </footer>
+
+  <!-- 모바일 메뉴 버튼 동작 (건드리지 않아도 됩니다) -->
+  <script>
+    const btn = document.getElementById('menuBtn');
+    const nav = document.getElementById('nav');
+    btn.addEventListener('click', () => nav.classList.toggle('open'));
+    nav.querySelectorAll('a').forEach(a =>
+      a.addEventListener('click', () => nav.classList.remove('open')));
+  </script>
+</body>
+</html>
