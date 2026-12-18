@@ -1,0 +1,185 @@
+/* ============================================
+   대전대흥교회 청소년부 - 스타일 파일
+   색을 바꾸고 싶으면 아래 :root 안의 색 코드만 바꾸세요.
+   ============================================ */
+
+:root {
+  --main: #2f6fd6;        /* 대표 색 (파랑) */
+  --main-dark: #1f4f9f;   /* 어두운 대표 색 */
+  --text: #222;           /* 글자 색 */
+  --gray-bg: #f4f6fa;     /* 회색 배경 */
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Noto Sans KR', sans-serif;
+  color: var(--text);
+  line-height: 1.7;
+}
+
+a { color: inherit; text-decoration: none; }
+
+.container {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* ---------- 상단 메뉴 ---------- */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,.08);
+}
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 18px;
+}
+.logo img { height: 36px; }
+
+.nav { display: flex; gap: 24px; }
+.nav a { font-weight: 500; padding: 6px 0; }
+.nav a:hover { color: var(--main); }
+
+.menu-btn {
+  display: none;
+  background: none;
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+}
+
+/* ---------- 메인 화면 ---------- */
+.hero {
+  min-height: 420px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #fff;
+  /* 교회 사진이 있으면 images/church.png 로 넣어두세요. 없으면 파란 배경만 보입니다. */
+  background:
+    linear-gradient(rgba(20,40,80,.55), rgba(20,40,80,.55)),
+    url('images/church.png') center / cover no-repeat,
+    var(--main);
+  padding: 60px 20px;
+}
+.hero h1 { font-size: 34px; margin-bottom: 12px; }
+.hero p  { font-size: 18px; margin-bottom: 24px; }
+
+/* ---------- 버튼 ---------- */
+.btn {
+  display: inline-block;
+  background: var(--main);
+  color: #fff;
+  padding: 12px 26px;
+  border-radius: 30px;
+  font-weight: 500;
+  transition: background .2s;
+}
+.hero .btn { background: #fff; color: var(--main-dark); }
+.btn:hover { background: var(--main-dark); color: #fff; }
+.btn.small { padding: 8px 18px; font-size: 14px; }
+
+/* ---------- 공통 섹션 ---------- */
+.section { padding: 70px 0; }
+.section.gray { background: var(--gray-bg); }
+.section h2 {
+  font-size: 28px;
+  margin-bottom: 24px;
+  text-align: center;
+}
+.section h2::after {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 3px;
+  background: var(--main);
+  margin: 10px auto 0;
+}
+.section p { text-align: center; }
+
+/* ---------- 예배 안내 카드 ---------- */
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  justify-content: center;
+}
+.card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 28px 32px;
+  min-width: 240px;
+  text-align: center;
+  box-shadow: 0 4px 14px rgba(0,0,0,.08);
+}
+.card h3 { color: var(--main); margin-bottom: 8px; }
+
+/* ---------- 공지사항 ---------- */
+.notice-list { list-style: none; max-width: 700px; margin: 0 auto; }
+.notice-list li {
+  padding: 14px 4px;
+  border-bottom: 1px solid #e3e6ec;
+}
+.notice-list .date { color: #888; margin-right: 14px; font-size: 14px; }
+
+/* ---------- 영상 / 지도 ---------- */
+.video-wrap, .map-wrap {
+  position: relative;
+  max-width: 800px;
+  margin: 20px auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ddd;
+}
+.video-wrap iframe, .map-wrap iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.map-links { margin-top: 16px; }
+.map-links .btn { margin: 0 4px; }
+
+/* ---------- 맨 아래 ---------- */
+.footer {
+  background: #1d2635;
+  color: #c9d1de;
+  text-align: center;
+  padding: 36px 0;
+  font-size: 14px;
+}
+
+/* ---------- 모바일(폰) 화면 ---------- */
+@media (max-width: 720px) {
+  .menu-btn { display: block; }
+  .nav {
+    display: none;
+    position: absolute;
+    top: 64px; left: 0; right: 0;
+    flex-direction: column;
+    gap: 0;
+    background: #fff;
+    box-shadow: 0 6px 10px rgba(0,0,0,.1);
+  }
+  .nav.open { display: flex; }
+  .nav a { padding: 14px 20px; border-top: 1px solid #eee; }
+  .hero h1 { font-size: 24px; }
+  .section { padding: 50px 0; }
+}
