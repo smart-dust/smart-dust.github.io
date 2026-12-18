@@ -26,10 +26,10 @@ export const DEFAULTS = {
   slogan: "하나님이 보시기에 기쁘신 교회",
   subtitle: "말씀 안에서 자라고, 서로 사랑하며, 세상의 빛이 되는 청소년 공동체",
   heroImage: "",
-  intro: "대전 대흥교회는 대한예수교장로회(통합)에 소속된 건강한 교회입니다. 대전 대흥교회 청소년부는 중·고등학생들이 하나님을 예배하고 사랑을 나누는 공동체로 하나님 나라의 확장을 위해 힘써 일하는 교회입니다. 중·고등학생이라면 누구나 함께 예배할 수 있습니다.| 담임목사 : 권신재 | 청소년부 예배 문의 : 장세아 042-123-1234",
+  intro: "대전대흥교회는 대한예수교장로회(통합)에 소속된 건강한 교회입니다. 대전대흥교회 청소년부는 중·고등학생들이 하나님을 예배하고 사랑을 나누는 공동체로 하나님 나라의 확장을 위해 힘써 일하는 교회입니다. 중·고등학생이라면 누구나 함께 예배할 수 있습니다.| 담임목사 : 권신재 | 청소년부 예배 문의 : 장세아 042-123-1234",
   mission: "말씀으로 세워지고 예배로 하나 되는 청소년 공동체",
   vision: "다음 세대를 이끄는 믿음의 사람을 길러냅니다.",
-  worship: "주일 예배 | 일요일 오전 11:00 | 청소년/청년부실(1층)",
+  worship: "주일 예배 | 일요일 오전 11:00 | 1층 청소년/청년부실",
   verse: "",
   verseRef: "",
   newcomer: "예배에 오세요 | 일요일 오전 11:00, 청소년/청년부실로 편하게 오세요.\n환영해 드려요 | 교사와 친구들이 반갑게 맞이하고 자리를 안내해 드려요.\n소그룹과 연결돼요 | 또래 친구들과 함께하는 소그룹에서 신앙을 나눠요.",
@@ -45,6 +45,9 @@ export const DEFAULTS = {
   phone: "042-123-4567",
   email: "dhchurchyouth@gmail.com"
 };
+
+// 설교영상이 하나도 없을 때 보여주는 예시 영상 (관리자 모드에서 설교영상을 올리면 자동으로 사라져요)
+export const SAMPLE_SERMON = { sample: true, title: "청소년부 소개 영상", url: "https://youtu.be/8xYoSxxNGhg", content: "" };
 
 let siteCache = null;
 export async function getSite() {
@@ -201,11 +204,12 @@ export async function renderPostList(el, type, opts = {}) {
 export async function renderSermons(el, { limit = 0 } = {}) {
   await ready;
   let list = await getPosts("sermon");
+  if (!list.length) list = [SAMPLE_SERMON];
   if (limit) list = list.slice(0, limit);
   if (!list.length) { el.innerHTML = `<p class="empty">아직 올라온 설교 영상이 없습니다.</p>`; return; }
   el.innerHTML = list.map((p) => {
     const id = ytId(p.url);
-    return `<article class="sermon">${id ? `<div class="embed"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy" title="${esc(p.title)}"></iframe></div>` : ""}<h3>${esc(p.title)}</h3><div class="d">${fmtDate(p.createdAt)}</div>${p.content ? `<p class="note">${nl2br(esc(p.content))}</p>` : ""}${session.isAdmin ? `<p style="margin-top:8px"><button class="btn sm danger" data-del="${p.id}">삭제</button></p>` : ""}</article>`;
+    return `<article class="sermon">${id ? `<div class="embed"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy" title="${esc(p.title)}"></iframe></div>` : ""}<h3>${esc(p.title)}</h3><div class="d">${fmtDate(p.createdAt)}</div>${p.content ? `<p class="note">${nl2br(esc(p.content))}</p>` : ""}${session.isAdmin && !p.sample ? `<p style="margin-top:8px"><button class="btn sm danger" data-del="${p.id}">삭제</button></p>` : ""}</article>`;
   }).join("");
   el.querySelectorAll("[data-del]").forEach((b) => {
     b.onclick = async () => {
@@ -288,7 +292,7 @@ export function mountLayout(active) {
         <li id="auth-slot"><a href="login.html?next=${encodeURIComponent(location.pathname.split("/").pop() || "index.html")}">로그인</a></li>
         <li id="cta-slot"></li>
       </ul></div></div>`;
-    document.getElementById("burger").onclick = () => hd.firstElementChild.classList.toggle("open");
+    { const bg = document.getElementById("burger"); bg.setAttribute("aria-expanded", "false"); bg.onclick = () => bg.setAttribute("aria-expanded", String(hd.firstElementChild.classList.toggle("open"))); }
     ready.then(() => {
       const slot = document.getElementById("auth-slot");
       if (session.user) {

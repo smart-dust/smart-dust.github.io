@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#121212">
+  <link rel="icon" href="logo.png" type="image/png">
+  <meta name="description" content="대전대흥교회 청소년부 — 중·고등학생 누구나 함께 예배할 수 있어요. 예배 안내, 공지, 설교 영상, 오시는 길.">
+  <meta property="og:title" content="대전대흥교회 청소년부">
+  <meta property="og:description" content="말씀 안에서 자라고, 서로 사랑하며, 세상의 빛이 되는 청소년 공동체">
+  <meta property="og:image" content="https://smart-dust.github.io/logo.png">
   <title>대전대흥교회 청소년부</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -95,7 +101,7 @@
   <div id="site-footer"></div>
 
   <script type="module">
-    import { mountLayout, getSite, getPosts, renderPostList, renderGallery, renderLocation, renderSteps, parseRows, esc, nl2br, safeUrl, safeImg, ytId, playlistId, fmtDate } from "./app.js";
+    import { mountLayout, getSite, getPosts, SAMPLE_SERMON, renderPostList, renderGallery, renderLocation, renderSteps, parseRows, esc, nl2br, safeUrl, safeImg, ytId, playlistId, fmtDate } from "./app.js";
     mountLayout("home");
     const $ = (id) => document.getElementById(id);
     const site = await getSite();
@@ -132,12 +138,12 @@
 
     // 최근 설교
     const sermons = await getPosts("sermon");
-    const s = sermons.find((p) => ytId(p.url));
+    const s = sermons.find((p) => ytId(p.url)) || SAMPLE_SERMON;
     if (s) {
       $("sermon-sec").hidden = false;
       $("sermon-embed").innerHTML = `<div class="embed"><iframe src="https://www.youtube.com/embed/${ytId(s.url)}" allowfullscreen loading="lazy" title="${esc(s.title)}"></iframe></div>`;
       $("sermon-title").textContent = s.title;
-      $("sermon-date").textContent = fmtDate(s.createdAt);
+      $("sermon-date").textContent = s.sample ? "청소년부 예배 영상" : fmtDate(s.createdAt);
       const pl = playlistId(site.playlist);
       if (pl) { $("playlist-btn").href = `https://www.youtube.com/playlist?list=${pl}`; $("playlist-btn").hidden = false; }
     }

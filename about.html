@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#121212">
+  <link rel="icon" href="logo.png" type="image/png">
   <title>교회소개 - 대전대흥교회 청소년부</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -13,7 +15,8 @@
 
   <main>
     <section class="sec" style="padding-bottom:0">
-      <div class="wrap"><p class="big-text" id="intro"></p></div>
+      <div class="wrap"><p class="big-text" id="intro"></p>
+        <div id="intro-more" style="max-width:640px;margin-top:28px"></div></div>
     </section>
 
     <section class="sec" id="mission">
@@ -62,7 +65,9 @@
     mountLayout("about");
     const $ = (id) => document.getElementById(id);
     const site = await getSite();
-    $("intro").textContent = site.intro;
+    const [lead, ...more] = String(site.intro).split("|").map((s) => s.trim()).filter(Boolean);
+    $("intro").textContent = lead || "";
+    $("intro-more").innerHTML = more.map((m) => { const [k, ...v] = m.split(":"); return v.length ? `<div class="row2"><span>${esc(k.trim())}</span><strong>${esc(v.join(":").trim())}</strong></div>` : `<p>${esc(m)}</p>`; }).join("");
     $("mission-text").innerHTML = nl2br(esc(site.mission));
     $("vision-text").innerHTML = nl2br(esc(site.vision));
     $("worship-list").innerHTML = renderWorship(site.worship);
