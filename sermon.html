@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#121212">
-  <link rel="icon" href="logo.png" type="image/png">
   <title>설교 - 대전대흥교회 청소년부</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="site-header"></div>
 
-  <header class="page-title wrap"><h1>설교</h1></header>
+  <header class="page-title wrap">
+    <h1>설교</h1>
+    <nav class="chips"><a href="#video">설교영상</a><a href="#playlist-sec" id="chip-pl" hidden>재생목록</a><a href="#lesson">공과공부</a></nav>
+  </header>
 
   <main>
     <section class="sec" id="video">
@@ -43,11 +44,11 @@
     mountLayout("sermon");
     const $ = (id) => document.getElementById(id);
     renderSermons($("sermon-list"));
-    renderPostList($("lesson-list"), "lesson", { empty: "아직 올라온 공과 자료가 없습니다." });
+    renderPostList($("lesson-list"), "lesson", { empty: "아직 올라온 공과 자료가 없습니다.", search: true, pageSize: 10 });
     const site = await getSite();
     const pl = playlistId(site.playlist);
     if (pl) {
-      $("playlist-sec").hidden = false;
+      $("playlist-sec").hidden = false; $("chip-pl").hidden = false;
       $("playlist").innerHTML = `<iframe src="https://www.youtube.com/embed/videoseries?list=${pl}" allowfullscreen loading="lazy" title="재생목록"></iframe>`;
     }
   </script>

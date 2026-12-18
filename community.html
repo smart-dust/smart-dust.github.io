@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#121212">
-  <link rel="icon" href="logo.png" type="image/png">
   <title>커뮤니티 - 대전대흥교회 청소년부</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="site-header"></div>
 
-  <header class="page-title wrap"><h1>커뮤니티</h1></header>
+  <header class="page-title wrap">
+    <h1>커뮤니티</h1>
+    <nav class="chips"><a href="#gallery">사진 갤러리</a><a href="#board">게시판</a></nav>
+  </header>
 
   <main>
     <section class="sec" id="gallery">
@@ -33,18 +34,19 @@
   <div id="site-footer"></div>
 
   <script type="module">
-    import { mountLayout, ready, session, configured, renderGallery, renderPostList, addPost, fileToDataURL, NOT_CONFIGURED_HTML } from "./app.js";
+    import { mountLayout, ready, session, configured, renderGallery, renderPostList, addPost, fileToDataURL, loginHref, NOT_CONFIGURED_HTML } from "./app.js";
     mountLayout("community");
     const $ = (id) => document.getElementById(id);
     renderGallery($("gallery-list"));
-    renderPostList($("board-list"), "board", { empty: "첫 글을 남겨 보세요." });
+    const listBoard = () => renderPostList($("board-list"), "board", { empty: "첫 글을 남겨 보세요.", search: true, pageSize: 10 });
+    listBoard();
 
     await ready;
     const box = $("board-write");
     if (!configured) {
       box.innerHTML = NOT_CONFIGURED_HTML;
     } else if (!session.user) {
-      box.innerHTML = `<p class="mute">글을 쓰려면 <a class="link" href="login.html?next=community.html">로그인</a>이 필요합니다.</p>`;
+      box.innerHTML = `<p class="mute">글과 댓글을 쓰려면 <a class="link" href="${loginHref()}">로그인</a>이 필요합니다. 아직 회원이 아니라면 <a class="link" href="signup.html">회원가입</a>을 해 주세요.</p>`;
     } else {
       box.innerHTML = `
         <form id="bf" style="max-width:640px">
@@ -62,7 +64,7 @@
           const image = f ? await fileToDataURL(f, 900, 0.7) : "";
           await addPost("board", { title: $("bt").value.trim(), content: $("bc").value.trim(), image });
           e.target.reset(); msg.className = "msg ok"; msg.textContent = "올렸습니다.";
-          renderPostList($("board-list"), "board", { empty: "첫 글을 남겨 보세요." });
+          listBoard();
         } catch (err) { console.error(err); msg.className = "msg err"; msg.textContent = "올리지 못했습니다. 잠시 후 다시 시도해 주세요."; }
       };
     }

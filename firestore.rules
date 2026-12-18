@@ -2,36 +2,74 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isAdmin() {
-      return request.auth != null &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    // ---------- 권한 확인 ----------
+    function signedIn() { return request.auth != null; }
+    function myDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function hasDoc() { return exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    // 관리자: 모든 권한 (회원 관리 포함)
+    function isAdmin() { return signedIn() && hasDoc() && myDoc().data.role == 'admin'; }
+    // 운영진 이상: 사이트 내용과 글 관리
+    function isStaff() { return signedIn() && hasDoc() && myDoc().data.role in ['staff', 'admin']; }
+    // 청소년부 교회코드 확인 (코드는 settings/secret 에 있고 관리자만 볼 수 있어요)
+    function codeOk() {
+      return request.resource.data.get('codeInput', '').size() > 0
+        && request.resource.data.codeInput == get(/databases/$(database)/documents/settings/secret).data.code;
     }
 
-    // 사이트 설정(슬로건, 사진 등): 누구나 보기, 관리자만 수정
-    match /settings/{id} {
+    // ---------- 사이트 설정 ----------
+    match /settings/site {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isStaff();
+    }
+    // 교회코드: 관리자만 읽고 쓰기
+    match /settings/secret {
+      allow read, write: if isAdmin();
     }
 
-    // 글: 누구나 보기 / 관리자는 모든 글 작성 / 회원은 게시판(board)만 작성
+    // ---------- 글 (공지/행사/주보/설교/공과/갤러리/게시판) ----------
     match /posts/{id} {
       allow read: if true;
-      allow create: if request.auth != null
+      // 운영진 이상은 모든 종류, 일반 회원은 게시판(board)만
+      allow create: if signedIn()
                     && request.resource.data.uid == request.auth.uid
-                    && (isAdmin() || request.resource.data.type == 'board');
-      allow update, delete: if isAdmin()
-                    || (request.auth != null
-                        && resource.data.uid == request.auth.uid
-                        && resource.data.type == 'board');
+                    && (isStaff() || request.resource.data.type == 'board');
+      allow update: if isStaff()
+                    || (signedIn() && resource.data.uid == request.auth.uid
+                        && resource.data.type == 'board'
+                        && request.resource.data.type == 'board'
+                        && request.resource.data.uid == resource.data.uid);
+      allow delete: if isStaff()
+                    || (signedIn() && resource.data.uid == request.auth.uid && resource.data.type == 'board');
     }
 
-    // 회원: 본인 것만 보기 / 가입할 때는 항상 일반 회원(member)으로만 생성 / 관리자는 전부 관리
+    // ---------- 댓글 ----------
+    match /comments/{id} {
+      allow read: if true;
+      allow create: if signedIn()
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.content is string
+                    && request.resource.data.content.size() > 0
+                    && request.resource.data.content.size() <= 500;
+      allow delete: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // ---------- 회원 ----------
     match /users/{uid} {
-      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
-      allow create: if request.auth != null
-                    && request.auth.uid == uid
-                    && request.resource.data.role == 'member';
-      allow update, delete: if isAdmin();
+      // 본인 정보는 본인이, 전체 목록은 관리자만
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      // 가입: 항상 일반 회원(member)으로만. 청소년부(youth)는 교회코드가 맞아야 true
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role == 'member'
+                    && request.resource.data.youth is bool
+                    && (request.resource.data.youth == false || codeOk());
+      // 수정: 관리자는 전부(권한 변경 포함), 본인은 권한 변경 불가 / 청소년부는 코드가 맞을 때만 true로
+      allow update: if isAdmin()
+                    || (signedIn() && request.auth.uid == uid
+                        && request.resource.data.role == resource.data.role
+                        && (request.resource.data.get('youth', false) == resource.data.get('youth', false)
+                            || (request.resource.data.youth == true && codeOk())));
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
     }
   }
 }

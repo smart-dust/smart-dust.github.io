@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>내 정보 - 대전대흥교회 청소년부</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <header class="page-title wrap"><h1>내 정보</h1></header>
+
+  <main class="wrap main-pad" style="padding-top:32px">
+    <div id="gate"></div>
+    <div id="app" hidden>
+      <section class="panel">
+        <p style="margin-bottom:16px"><span class="badge" id="b-role"></span><span class="badge o" id="b-youth" hidden>청소년부</span><span class="badge g" id="b-verify"></span></p>
+        <form id="f-prof" novalidate>
+          <div class="field"><label>이메일</label><input type="text" id="p-email" disabled></div>
+          <div class="field"><label for="p-name">이름</label><input type="text" id="p-name" maxlength="20"></div>
+          <div class="field"><label for="p-nick">닉네임</label><input type="text" id="p-nick" maxlength="10"></div>
+          <div class="field"><label for="p-church">출석 교회</label><input type="text" id="p-church" maxlength="30"></div>
+          <button class="btn solid" type="submit">저장하기</button>
+          <p class="msg" id="m-prof"></p>
+        </form>
+      </section>
+
+      <section class="panel" id="code-panel" hidden>
+        <h2>청소년부 코드 인증</h2>
+        <p class="mute" style="margin-bottom:14px">교사에게 받은 교회코드를 입력하면 청소년부 회원으로 표시돼요.</p>
+        <form id="f-code" class="cm-form" style="max-width:420px"><input type="text" id="p-code" maxlength="30" autocomplete="off" placeholder="교회코드" required><button class="btn solid sm" type="submit">인증</button></form>
+        <p class="msg" id="m-code"></p>
+      </section>
+
+      <section class="panel">
+        <h2>계정 관리</h2>
+        <div class="actions">
+          <button class="btn" id="btn-verify" hidden>인증 메일 다시 보내기</button>
+          <button class="btn" id="btn-reset">비밀번호 변경 메일 받기</button>
+          <button class="btn" id="btn-logout">로그아웃</button>
+        </div>
+        <p class="msg" id="m-acc"></p>
+      </section>
+
+      <section class="panel">
+        <h2>회원 탈퇴</h2>
+        <p class="mute" style="margin-bottom:14px">탈퇴하면 회원 정보가 즉시 삭제되고 되돌릴 수 없어요. 이미 올린 글과 댓글은 삭제되지 않으니, 필요하면 먼저 직접 지워 주세요.</p>
+        <form id="f-del" style="max-width:420px">
+          <div class="field"><label for="d-pw">비밀번호 확인</label><div class="pw"><input type="password" id="d-pw" autocomplete="current-password"><button type="button" class="eye" data-eye>보기</button></div></div>
+          <button class="btn danger" type="submit">회원 탈퇴</button>
+          <p class="msg" id="m-del"></p>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script type="module">
+    import { mountLayout, configured, auth, db, A, F, ready, session, refreshProfile, bindEyes, authError, logout, NOT_CONFIGURED_HTML } from "./app.js";
+    mountLayout("mypage");
+    bindEyes();
+    const $ = (id) => document.getElementById(id);
+    const say = (id, t, ok) => { $(id).className = "msg " + (ok ? "ok" : "err"); $(id).textContent = t; };
+    await ready;
+
+    if (!configured) $("gate").innerHTML = NOT_CONFIGURED_HTML;
+    else if (!session.user) location.replace("login.html?next=mypage.html");
+    else { $("app").hidden = false; fill(); }
+
+    function fill() {
+      const p = session.profile || {}, u = session.user;
+      $("p-email").value = u.email || "";
+      $("p-name").value = p.name || "";
+      $("p-nick").value = p.nickname || session.nick;
+      $("p-church").value = p.church || "";
+      $("b-role").textContent = { admin: "관리자", staff: "운영진", member: "일반 회원" }[session.role] || "일반 회원";
+      $("b-youth").hidden = !p.youth;
+      $("code-panel").hidden = !!p.youth;
+      $("b-verify").textContent = u.emailVerified ? "이메일 인증 완료" : "이메일 미인증";
+      $("btn-verify").hidden = u.emailVerified;
+    }
+
+    $("f-prof").onsubmit = async (e) => {
+      e.preventDefault();
+      const name = $("p-name").value.trim(), nick = $("p-nick").value.trim(), church = $("p-church").value.trim();
+      if (name.length < 2) return say("m-prof", "이름을 입력해 주세요.");
+      if (!/^[가-힣a-zA-Z0-9_]{2,10}$/.test(nick)) return say("m-prof", "닉네임은 2~10자, 한글·영문·숫자·_ 만 쓸 수 있어요.");
+      try {
+        await F.updateDoc(F.doc(db, "users", session.user.uid), { name, nickname: nick, church });
+        await A.updateProfile(session.user, { displayName: nick });
+        await refreshProfile();
+        say("m-prof", "저장했습니다.", true);
+      } catch (err) { console.error(err); say("m-prof", authError(err)); }
+    };
+
+    $("f-code").onsubmit = async (e) => {
+      e.preventDefault();
+      const code = $("p-code").value.trim();
+      const ref = F.doc(db, "users", session.user.uid);
+      try {
+        await F.updateDoc(ref, { youth: true, codeInput: code });
+        F.updateDoc(ref, { codeInput: F.deleteField() }).catch(() => {});
+        await refreshProfile(); fill();
+        say("m-code", "인증되었습니다.", true);
+      } catch (err) {
+        console.error(err);
+        say("m-code", err.code === "permission-denied" ? "교회코드가 맞지 않아요. 교사에게 다시 확인해 주세요." : authError(err));
+      }
+    };
+
+    $("btn-verify").onclick = async () => {
+      try { await A.sendEmailVerification(session.user); say("m-acc", "인증 메일을 보냈습니다. 메일함을 확인해 주세요.", true); }
+      catch (err) { say("m-acc", authError(err)); }
+    };
+    $("btn-reset").onclick = async () => {
+      try { await A.sendPasswordResetEmail(auth, session.user.email); say("m-acc", "비밀번호 변경 메일을 보냈습니다.", true); }
+      catch (err) { say("m-acc", authError(err)); }
+    };
+    $("btn-logout").onclick = logout;
+
+    $("f-del").onsubmit = async (e) => {
+      e.preventDefault();
+      const pw = $("d-pw").value;
+      if (!pw) return say("m-del", "비밀번호를 입력해 주세요.");
+      if (!confirm("정말 탈퇴할까요? 되돌릴 수 없습니다.")) return;
+      try {
+        const u = session.user;
+        await A.reauthenticateWithCredential(u, A.EmailAuthProvider.credential(u.email, pw));
+        await F.deleteDoc(F.doc(db, "users", u.uid));
+        await A.deleteUser(u);
+        alert("탈퇴가 완료되었습니다. 그동안 함께해 주셔서 감사합니다.");
+        location.href = "index.html";
+      } catch (err) { console.error(err); say("m-del", authError(err)); }
+    };
+  </script>
+</body>
+</html>

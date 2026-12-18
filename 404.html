@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>페이지를 찾을 수 없어요 - 대전대흥교회 청소년부</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main class="notfound">
+    <div>
+      <h1>404</h1>
+      <h2 style="font-size:26px;margin-bottom:10px">페이지를 찾을 수 없어요</h2>
+      <p class="mute" style="margin-bottom:26px">주소가 바뀌었거나 없어진 페이지예요.</p>
+      <div class="actions" style="justify-content:center"><a class="btn solid" href="index.html">홈으로 가기</a><a class="btn" href="notice.html">공지사항 보기</a></div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script type="module">
+    import { mountLayout } from "./app.js";
+    mountLayout("404");
+  </script>
+</body>
+</html>

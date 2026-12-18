@@ -3,19 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#121212">
-  <link rel="icon" href="logo.png" type="image/png">
-  <meta name="description" content="대전대흥교회 청소년부 — 중·고등학생 누구나 함께 예배할 수 있어요. 예배 안내, 공지, 설교 영상, 오시는 길.">
-  <meta property="og:title" content="대전대흥교회 청소년부">
-  <meta property="og:description" content="말씀 안에서 자라고, 서로 사랑하며, 세상의 빛이 되는 청소년 공동체">
-  <meta property="og:image" content="https://smart-dust.github.io/logo.png">
   <title>대전대흥교회 청소년부</title>
+  <meta name="description" content="대전대흥교회 청소년부 홈페이지. 예배 안내, 공지, 설교, 사진을 확인하세요.">
   <link rel="stylesheet" href="style.css">
 </head>
-<body class="home">
+<body>
   <div id="site-header"></div>
 
-  <!-- 메인 화면: 슬로건과 사진은 관리자 모드에서 바꿀 수 있어요 -->
+  <!-- 메인 화면: 슬로건과 사진은 관리 페이지에서 바꿀 수 있어요 -->
   <section class="hero">
     <img class="hero-bg" id="hero-bg" alt="" hidden>
     <div class="hero-in wrap">
@@ -23,85 +18,82 @@
       <h1 id="slogan"></h1>
       <p class="hero-sub" id="sub"></p>
       <div class="actions">
-        <a class="btn accent" href="#newcomer">처음 오셨나요?</a>
-        <a class="btn light" href="about.html#worship">예배 안내</a>
+        <a class="btn accent" href="about.html#worship">예배 안내</a>
+        <a class="btn light" id="church-btn" target="_blank" rel="noopener">대전대흥교회 바로가기 ↗</a>
       </div>
     </div>
   </section>
 
-  <!-- 예배 한눈에 보기 -->
-  <section class="info-bar"><div class="wrap info-grid" id="info"></div></section>
+  <div class="marquee" aria-hidden="true"><div class="track" id="marquee"></div></div>
 
-  <!-- 새친구 안내 -->
-  <section class="sec" id="newcomer">
-    <div class="wrap">
-      <div class="sec-head"><h2>처음 오셨나요?</h2></div>
-      <div class="steps" id="steps"></div>
-      <div class="actions" id="newcomer-cta"></div>
-    </div>
-  </section>
+  <main>
+    <section class="sec">
+      <div class="wrap bento rv">
+        <article class="card dark span2">
+          <div class="k"><span id="verse-label">이번 주 말씀</span></div>
+          <blockquote id="verse"></blockquote>
+          <p class="ref" id="verse-ref"></p>
+        </article>
 
-  <!-- 이번 주 말씀 -->
-  <section class="verse" id="verse-sec" hidden>
-    <div class="wrap">
-      <p class="label">이번 주 말씀</p>
-      <blockquote id="verse"></blockquote>
-      <p class="ref" id="verse-ref"></p>
-    </div>
-  </section>
+        <article class="card accent">
+          <div class="k"><span>예배 안내</span><a href="about.html#worship">자세히 →</a></div>
+          <div id="worship"></div>
+        </article>
 
-  <!-- 소식 -->
-  <section class="sec">
-    <div class="wrap cols">
-      <div>
-        <h3 class="col-title">공지사항 <a class="link" href="notice.html#notice">더보기</a></h3>
-        <div id="notice-list"></div>
+        <article class="card">
+          <div class="k"><span>공지사항</span><a href="notice.html#notice">더보기 →</a></div>
+          <div id="notice-list"></div>
+        </article>
+
+        <article class="card">
+          <div class="k"><span>다가오는 행사</span><a href="notice.html#event">더보기 →</a></div>
+          <div id="event-list"></div>
+        </article>
+
+        <article class="card tintc">
+          <div class="k"><span>처음 오셨나요?</span></div>
+          <ol class="steps-list" id="steps"></ol>
+          <div class="actions" style="margin-top:auto;padding-top:18px" id="new-cta"></div>
+        </article>
       </div>
-      <div>
-        <h3 class="col-title">다가오는 행사 <a class="link" href="notice.html#event">더보기</a></h3>
-        <div id="event-list"></div>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- 설교 -->
-  <section class="sec tint" id="sermon-sec" hidden>
-    <div class="wrap">
-      <div class="sec-head"><h2>최근 설교</h2><a class="more link" href="sermon.html">전체 보기</a></div>
-      <div class="feature">
-        <div id="sermon-embed"></div>
-        <div>
-          <h3 id="sermon-title"></h3>
-          <p class="d" id="sermon-date"></p>
-          <div class="actions">
-            <a class="btn solid" href="sermon.html">설교 더 보기</a>
-            <a class="btn" id="playlist-btn" target="_blank" rel="noopener" hidden>재생목록</a>
+    <section class="sec tint" id="sermon-sec" hidden>
+      <div class="wrap rv">
+        <div class="sec-head"><h2>최근 설교</h2><a class="more link" href="sermon.html">전체 보기</a></div>
+        <div class="feature">
+          <div id="sermon-embed"></div>
+          <div>
+            <h3 id="sermon-title"></h3>
+            <p class="d" id="sermon-date"></p>
+            <div class="actions">
+              <a class="btn solid" href="sermon.html">설교 더 보기</a>
+              <a class="btn" id="playlist-btn" target="_blank" rel="noopener" hidden>재생목록</a>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- 사진 -->
-  <section class="sec" id="gallery-sec" hidden>
-    <div class="wrap">
-      <div class="sec-head"><h2>우리의 모습</h2><a class="more link" href="community.html#gallery">사진 더 보기</a></div>
-      <div class="gallery" id="gallery"></div>
-    </div>
-  </section>
+    <section class="sec" id="gallery-sec" hidden>
+      <div class="wrap rv">
+        <div class="sec-head"><h2>우리의 모습</h2><a class="more link" href="community.html#gallery">사진 더 보기</a></div>
+        <div class="gallery" id="gallery"></div>
+      </div>
+    </section>
 
-  <!-- 오시는 길 -->
-  <section class="sec tint">
-    <div class="wrap">
-      <div class="sec-head"><h2>오시는 길</h2></div>
-      <div id="location"></div>
-    </div>
-  </section>
+    <section class="sec tint">
+      <div class="wrap rv">
+        <div class="sec-head"><h2>오시는 길</h2></div>
+        <div id="location"></div>
+      </div>
+    </section>
+  </main>
 
   <div id="site-footer"></div>
 
   <script type="module">
-    import { mountLayout, getSite, getPosts, SAMPLE_SERMON, renderPostList, renderGallery, renderLocation, renderSteps, parseRows, esc, nl2br, safeUrl, safeImg, ytId, playlistId, fmtDate } from "./app.js";
+    import { mountLayout, getSite, getPosts, renderCompact, renderGallery, renderLocation, parseRows, esc, nl2br, safeUrl, safeImg, ytId, playlistId, fmtDate } from "./app.js";
     mountLayout("home");
     const $ = (id) => document.getElementById(id);
     const site = await getSite();
@@ -111,39 +103,47 @@
     $("sub").textContent = site.subtitle;
     const img = safeImg(site.heroImage);
     if (img) { $("hero-bg").src = img; $("hero-bg").hidden = false; }
+    $("church-btn").href = safeUrl(site.churchUrl) || "#";
 
-    // 예배 한눈에 보기 (예배 안내의 첫 줄을 사용)
-    const w = parseRows(site.worship)[0] || [];
+    const worship = parseRows(site.worship);
+    const w = worship[0] || [];
     $("chip").textContent = [w[0], w[1]].filter(Boolean).join("  ·  ") || site.churchName;
-    $("info").innerHTML = `
-      <div><span>${esc(w[0] || "예배")}</span><strong>${esc(w[1] || "-")}</strong></div>
-      <div><span>장소</span><strong>${esc(w[2] || site.mapQuery)}</strong></div>
-      <div><span>문의</span><strong>${esc(site.phone)}</strong></div>`;
 
-    // 새친구 안내
-    $("steps").innerHTML = renderSteps(site.newcomer);
-    const k = safeUrl(site.kakao);
-    $("newcomer-cta").innerHTML = (k ? `<a class="btn solid" href="${esc(k)}" target="_blank" rel="noopener">카카오톡으로 문의하기</a>` : "") + `<a class="btn" href="about.html#worship">예배 시간 보기</a>`;
+    // 흐르는 글자 띠
+    const unit = `<span>${esc(site.slogan)}</span>`;
+    $("marquee").innerHTML = unit.repeat(8);
 
-    // 이번 주 말씀
+    // 이번 주 말씀 (없으면 교회 소개)
     if (site.verse) {
-      $("verse-sec").hidden = false;
       $("verse").innerHTML = nl2br(esc(site.verse));
       $("verse-ref").textContent = site.verseRef;
+    } else {
+      $("verse-label").textContent = site.churchName;
+      $("verse").textContent = site.intro;
     }
 
+    // 예배 안내
+    $("worship").innerHTML = worship.length
+      ? worship.map((r) => `<div class="wrow"><b>${esc(r[0] || "")}</b><span>${esc(r[1] || "")}</span><span>${esc(r[2] || "")}</span></div>`).join("")
+      : `<p class="empty">준비 중입니다.</p>`;
+
     // 소식
-    renderPostList($("notice-list"), "notice", { limit: 5, empty: "등록된 공지가 없습니다." });
-    renderPostList($("event-list"), "event", { limit: 5, empty: "예정된 행사가 없습니다." });
+    renderCompact($("notice-list"), "notice", { limit: 4, href: "notice.html#notice", empty: "등록된 공지가 없습니다." });
+    renderCompact($("event-list"), "event", { limit: 4, upcoming: true, href: "notice.html#event", empty: "예정된 행사가 없습니다." });
+
+    // 처음 오셨나요?
+    $("steps").innerHTML = parseRows(site.newcomer).map((r) => `<li><b>${esc(r[0] || "")}</b><span>${esc(r[1] || "")}</span></li>`).join("");
+    const k = safeUrl(site.kakao);
+    $("new-cta").innerHTML = k ? `<a class="btn solid sm" href="${esc(k)}" target="_blank" rel="noopener">카카오톡 문의</a>` : `<a class="btn solid sm" href="about.html#worship">예배 시간 보기</a>`;
 
     // 최근 설교
     const sermons = await getPosts("sermon");
-    const s = sermons.find((p) => ytId(p.url)) || SAMPLE_SERMON;
+    const s = sermons.find((p) => ytId(p.url));
     if (s) {
       $("sermon-sec").hidden = false;
       $("sermon-embed").innerHTML = `<div class="embed"><iframe src="https://www.youtube.com/embed/${ytId(s.url)}" allowfullscreen loading="lazy" title="${esc(s.title)}"></iframe></div>`;
       $("sermon-title").textContent = s.title;
-      $("sermon-date").textContent = s.sample ? "청소년부 예배 영상" : fmtDate(s.createdAt);
+      $("sermon-date").textContent = fmtDate(s.createdAt);
       const pl = playlistId(site.playlist);
       if (pl) { $("playlist-btn").href = `https://www.youtube.com/playlist?list=${pl}`; $("playlist-btn").hidden = false; }
     }

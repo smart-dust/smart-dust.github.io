@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#121212">
-  <link rel="icon" href="logo.png" type="image/png">
   <title>공지사항 - 대전대흥교회 청소년부</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="site-header"></div>
 
-  <header class="page-title wrap"><h1>공지사항</h1></header>
+  <header class="page-title wrap">
+    <h1>공지사항</h1>
+    <nav class="chips"><a href="#notice">공지</a><a href="#event">행사 안내</a><a href="#bulletin">주보</a></nav>
+  </header>
 
   <main>
     <section class="sec" id="notice">
@@ -42,9 +43,9 @@
     import { mountLayout, renderPostList } from "./app.js";
     mountLayout("notice");
     const $ = (id) => document.getElementById(id);
-    renderPostList($("notice-list"), "notice", { empty: "등록된 공지가 없습니다." });
-    renderPostList($("event-list"), "event", { empty: "등록된 행사가 없습니다." });
-    renderPostList($("bulletin-list"), "bulletin", { empty: "등록된 주보가 없습니다." });
+    renderPostList($("notice-list"), "notice", { empty: "등록된 공지가 없습니다.", search: true, pageSize: 10 });
+    renderPostList($("event-list"), "event", { empty: "등록된 행사가 없습니다.", pageSize: 10 });
+    renderPostList($("bulletin-list"), "bulletin", { empty: "등록된 주보가 없습니다.", pageSize: 10 });
   </script>
 </body>
 </html>
