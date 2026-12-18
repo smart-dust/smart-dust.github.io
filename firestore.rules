@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // 사이트 설정(슬로건, 사진 등): 누구나 보기, 관리자만 수정
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 글: 누구나 보기 / 관리자는 모든 글 작성 / 회원은 게시판(board)만 작성
+    match /posts/{id} {
+      allow read: if true;
+      allow create: if request.auth != null
+                    && request.resource.data.uid == request.auth.uid
+                    && (isAdmin() || request.resource.data.type == 'board');
+      allow update, delete: if isAdmin()
+                    || (request.auth != null
+                        && resource.data.uid == request.auth.uid
+                        && resource.data.type == 'board');
+    }
+
+    // 회원: 본인 것만 보기 / 가입할 때는 항상 일반 회원(member)으로만 생성 / 관리자는 전부 관리
+    match /users/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow create: if request.auth != null
+                    && request.auth.uid == uid
+                    && request.resource.data.role == 'member';
+      allow update, delete: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>교회소개 - 대전대흥교회 청소년부</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <header class="page-title wrap">
+    <h1>교회소개</h1>
+    <p id="intro"></p>
+  </header>
+
+  <main class="wrap">
+    <section class="sec" id="mission">
+      <div class="sec-head"><span class="no">01</span><h2>사명과 비전</h2></div>
+      <div class="cols">
+        <div><h3 style="margin-bottom:8px">사명</h3><p id="mission-text"></p></div>
+        <div><h3 style="margin-bottom:8px">비전</h3><p id="vision-text"></p></div>
+      </div>
+    </section>
+
+    <section class="sec" id="worship">
+      <div class="sec-head"><span class="no">02</span><h2>예배 안내</h2></div>
+      <div id="worship-list"></div>
+    </section>
+
+    <section class="sec" id="leaders">
+      <div class="sec-head"><span class="no">03</span><h2>학생 임원</h2></div>
+      <div id="leaders-list"></div>
+    </section>
+
+    <section class="sec" id="staff">
+      <div class="sec-head"><span class="no">04</span><h2>섬기는 사람들</h2></div>
+      <div id="staff-list"></div>
+    </section>
+
+    <section class="sec" id="location">
+      <div class="sec-head"><span class="no">05</span><h2>오시는 길</h2></div>
+      <div id="loc"></div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script type="module">
+    import { mountLayout, getSite, renderWorship, renderPeople, renderLocation, nl2br, esc } from "./js/app.js";
+    mountLayout("about");
+    const $ = (id) => document.getElementById(id);
+    const site = await getSite();
+    $("intro").textContent = site.intro;
+    $("mission-text").innerHTML = nl2br(esc(site.mission));
+    $("vision-text").innerHTML = nl2br(esc(site.vision));
+    $("worship-list").innerHTML = renderWorship(site.worship);
+    $("leaders-list").innerHTML = renderPeople(site.leaders);
+    $("staff-list").innerHTML = renderPeople(site.staff);
+    renderLocation($("loc"), site);
+  </script>
+</body>
+</html>

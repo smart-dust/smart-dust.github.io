@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>설교 - 대전대흥교회 청소년부</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <header class="page-title wrap">
+    <h1>설교</h1>
+    <p>말씀 영상을 다시 보고, 공과 자료로 함께 공부해요.</p>
+  </header>
+
+  <main class="wrap">
+    <section class="sec" id="video">
+      <div class="sec-head"><span class="no">01</span><h2>설교영상</h2></div>
+      <div class="sermons" id="sermon-list"></div>
+    </section>
+
+    <section class="sec" id="lesson">
+      <div class="sec-head"><span class="no">02</span><h2>공과공부</h2></div>
+      <div id="lesson-list"></div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script type="module">
+    import { mountLayout, renderSermons, renderPostList } from "./js/app.js";
+    mountLayout("sermon");
+    renderSermons(document.getElementById("sermon-list"));
+    renderPostList(document.getElementById("lesson-list"), "lesson", { empty: "아직 올라온 공과 자료가 없습니다." });
+  </script>
+</body>
+</html>

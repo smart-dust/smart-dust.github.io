@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>공지사항 - 대전대흥교회 청소년부</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <header class="page-title wrap">
+    <h1>공지사항</h1>
+    <p>제목을 누르면 내용이 펼쳐집니다.</p>
+  </header>
+
+  <main class="wrap">
+    <section class="sec" id="notice">
+      <div class="sec-head"><span class="no">01</span><h2>공지</h2></div>
+      <div id="notice-list"></div>
+    </section>
+
+    <section class="sec" id="event">
+      <div class="sec-head"><span class="no">02</span><h2>행사 안내</h2></div>
+      <div id="event-list"></div>
+    </section>
+
+    <section class="sec" id="bulletin">
+      <div class="sec-head"><span class="no">03</span><h2>주보</h2></div>
+      <div id="bulletin-list"></div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script type="module">
+    import { mountLayout, renderPostList } from "./js/app.js";
+    mountLayout("notice");
+    const $ = (id) => document.getElementById(id);
+    renderPostList($("notice-list"), "notice", { empty: "등록된 공지가 없습니다." });
+    renderPostList($("event-list"), "event", { empty: "등록된 행사가 없습니다." });
+    renderPostList($("bulletin-list"), "bulletin", { empty: "등록된 주보가 없습니다." });
+  </script>
+</body>
+</html>

@@ -4,139 +4,79 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>대전대흥교회 청소년부</title>
-  <meta name="description" content="대전대흥교회 청소년부 홈페이지">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <div id="site-header"></div>
 
-  <!-- ========== 1. 상단 메뉴 ========== -->
-  <header class="header">
-    <div class="container header-inner">
-      <a href="index.html" class="logo">
-        <!-- 로고 이미지가 없으면 글씨만 보입니다 -->
-        <img src="images/logo.png" alt="" onerror="this.style.display='none'">
-        <span>대전대흥교회 청소년부</span>
-      </a>
-
-      <button class="menu-btn" id="menuBtn" aria-label="메뉴 열기">☰</button>
-
-      <nav class="nav" id="nav">
-        <a href="#about">교회소개</a>
-        <a href="#worship">예배 안내</a>
-        <a href="#notice">공지사항</a>
-        <a href="#video">설교영상</a>
-        <a href="#location">오시는 길</a>
-      </nav>
+  <!-- 메인 화면 (슬로건과 사진은 관리자 모드에서 바꿀 수 있어요) -->
+  <section class="hero wrap">
+    <div>
+      <p class="kicker" id="h-sub"></p>
+      <h1 id="h-slogan"></h1>
+      <p class="lead" id="h-intro"></p>
+      <div class="actions">
+        <a class="btn solid" href="about.html">교회소개 보기</a>
+        <a class="btn" id="h-church" target="_blank" rel="noopener">대전대흥교회 바로가기</a>
+      </div>
     </div>
-  </header>
-
-  <!-- ========== 2. 메인 화면 (큰 사진 + 슬로건) ========== -->
-  <section class="hero">
-    <div class="hero-text">
-      <h1>"하나님이 보시기에 기쁘신 교회"</h1>
-      <p>대전대흥교회 청소년부</p>
-      <a class="btn" href="http://www.dhchurch.org/" target="_blank" rel="noopener">대전대흥교회 바로가기</a>
-    </div>
+    <div class="hero-img" id="h-img"></div>
   </section>
 
-  <main>
+  <main class="wrap">
+    <section class="sec" id="worship">
+      <div class="sec-head"><span class="no">01</span><h2>예배 안내</h2><a class="more link" href="about.html#worship">자세히</a></div>
+      <div id="worship-list"></div>
+    </section>
 
-    <!-- ========== 3. 교회소개 ========== -->
-    <section id="about" class="section">
-      <div class="container">
-        <h2>교회소개</h2>
-        <!-- ▼ 여기 글을 원하는 내용으로 바꾸세요 -->
-        <p>
-          대전대흥교회 청소년부는 청소년들이 말씀 안에서 자라고,
-          서로 사랑하며, 세상 속에서 빛이 되도록 돕는 공동체입니다.
-        </p>
+    <section class="sec">
+      <div class="sec-head"><span class="no">02</span><h2>공지사항</h2><a class="more link" href="notice.html">전체 보기</a></div>
+      <div id="notice-list"></div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head"><span class="no">03</span><h2>설교와 재생목록</h2><a class="more link" href="sermon.html">전체 보기</a></div>
+      <div class="cols">
+        <div><h3 style="margin-bottom:12px;font-size:18px">최근 설교</h3><div id="latest-sermon"></div></div>
+        <div><h3 style="margin-bottom:12px;font-size:18px">Play list</h3><div id="playlist"></div></div>
       </div>
     </section>
 
-    <!-- ========== 4. 예배 안내 ========== -->
-    <section id="worship" class="section gray">
-      <div class="container">
-        <h2>예배 안내</h2>
-        <div class="cards">
-          <!-- ▼ 카드 하나가 예배 하나입니다. 복사해서 늘릴 수 있어요 -->
-          <div class="card">
-            <h3>주일 예배</h3>
-            <p>일요일 오전 11:00</p>
-            <p>교육선교관 2층</p>
-          </div>
-          <div class="card">
-            <h3>금요 모임</h3>
-            <p>금요일 저녁 7:30</p>
-            <p>교육선교관 2층</p>
-          </div>
-        </div>
-      </div>
+    <section class="sec">
+      <div class="sec-head"><span class="no">04</span><h2>오시는 길</h2></div>
+      <div id="location"></div>
     </section>
-
-    <!-- ========== 5. 공지사항 ========== -->
-    <section id="notice" class="section">
-      <div class="container">
-        <h2>공지사항</h2>
-        <ul class="notice-list">
-          <!-- ▼ 공지 한 줄이 li 하나입니다. 위에 복사해서 추가하세요 -->
-          <li><span class="date">2026.12.18</span> 홈페이지가 새로 만들어졌습니다.</li>
-          <li><span class="date">2026.12.15</span> 겨울 수련회 안내는 곧 올라옵니다.</li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- ========== 6. 설교 영상 ========== -->
-    <section id="video" class="section gray">
-      <div class="container">
-        <h2>설교영상</h2>
-        <!-- ▼ 유튜브 영상 주소의 마지막 부분(영상 ID)만 바꾸면 됩니다 -->
-        <div class="video-wrap">
-          <iframe src="https://www.youtube.com/embed/영상ID" title="설교 영상" allowfullscreen></iframe>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========== 7. 오시는 길 ========== -->
-    <section id="location" class="section">
-      <div class="container">
-        <h2>오시는 길</h2>
-        <p>대전대흥교회 교육선교관 2층<br>대전광역시 중구 충무로 11번길 43</p>
-
-        <div class="map-wrap">
-          <iframe
-            src="https://maps.google.com/maps?q=대전광역시 중구 충무로 11번길 43&z=18&output=embed"
-            title="지도" loading="lazy"></iframe>
-        </div>
-
-        <p class="map-links">
-          <a class="btn small" href="https://map.kakao.com/link/search/대전광역시 중구 충무로 11번길 43" target="_blank" rel="noopener">카카오 길찾기</a>
-          <a class="btn small" href="https://map.naver.com/v5/search/대전대흥교회교육선교관" target="_blank" rel="noopener">네이버 길찾기</a>
-        </p>
-      </div>
-    </section>
-
   </main>
 
-  <!-- ========== 8. 맨 아래 ========== -->
-  <footer class="footer">
-    <div class="container">
-      <p>주소: 대전광역시 중구 충무로 11번길 43 (교육선교관 2층)</p>
-      <!-- ▼ 실제 전화번호/이메일로 바꾸세요 -->
-      <p>전화: 042-123-4567 | 이메일: youth@dhchurch.org</p>
-      <p>© 2026 대전대흥교회 청소년부.</p>
-    </div>
-  </footer>
+  <div id="site-footer"></div>
 
-  <!-- 모바일 메뉴 버튼 동작 (건드리지 않아도 됩니다) -->
-  <script>
-    const btn = document.getElementById('menuBtn');
-    const nav = document.getElementById('nav');
-    btn.addEventListener('click', () => nav.classList.toggle('open'));
-    nav.querySelectorAll('a').forEach(a =>
-      a.addEventListener('click', () => nav.classList.remove('open')));
+  <script type="module">
+    import { mountLayout, getSite, getPosts, renderPostList, renderWorship, renderLocation, esc, nl2br, safeUrl, safeImg, ytId, playlistId } from "./js/app.js";
+    mountLayout("home");
+    const $ = (id) => document.getElementById(id);
+    const site = await getSite();
+
+    $("h-sub").textContent = site.subtitle;
+    $("h-slogan").textContent = site.slogan;
+    $("h-intro").textContent = site.intro;
+    $("h-church").href = safeUrl(site.churchUrl) || "#";
+    const img = safeImg(site.heroImage);
+    $("h-img").innerHTML = img ? `<img src="${img}" alt="교회 전경">` : `<div class="ph">${esc(site.churchName)}</div>`;
+
+    $("worship-list").innerHTML = renderWorship(site.worship);
+    renderPostList($("notice-list"), "notice", { limit: 5, empty: "등록된 공지가 없습니다." });
+    renderLocation($("location"), site);
+
+    const sermons = await getPosts("sermon");
+    const s = sermons[0];
+    $("latest-sermon").innerHTML = s && ytId(s.url)
+      ? `<div class="embed"><iframe src="https://www.youtube.com/embed/${ytId(s.url)}" allowfullscreen loading="lazy" title="${esc(s.title)}"></iframe></div><p style="margin-top:10px;font-weight:600">${esc(s.title)}</p>`
+      : `<p class="empty">아직 올라온 설교 영상이 없습니다.</p>`;
+
+    const pl = playlistId(site.playlist);
+    $("playlist").innerHTML = pl
+      ? `<div class="embed"><iframe src="https://www.youtube.com/embed/videoseries?list=${pl}" allowfullscreen loading="lazy" title="재생목록"></iframe></div>`
+      : `<p class="empty">재생목록이 아직 등록되지 않았습니다.</p>`;
   </script>
 </body>
 </html>
