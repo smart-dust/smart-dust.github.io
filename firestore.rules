@@ -16,10 +16,11 @@ service cloud.firestore {
         && request.resource.data.codeInput == get(/databases/$(database)/documents/settings/secret).data.code;
     }
 
-    // ---------- 사이트 설정 ----------
-    match /settings/site {
-      allow read: if true;
-      allow write: if isStaff();
+    // ---------- 사이트 설정 (site, img_heroImage, img_loginImage ...) ----------
+    // 누구나 보기 / 운영진 이상이 수정. 단, secret(교회코드)은 아래에서 따로 막아요.
+    match /settings/{id} {
+      allow read: if id != 'secret';
+      allow write: if id != 'secret' && isStaff();
     }
     // 교회코드: 관리자만 읽고 쓰기
     match /settings/secret {

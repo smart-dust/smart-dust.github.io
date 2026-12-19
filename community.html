@@ -4,29 +4,36 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>커뮤니티 - 대전대흥교회 청소년부</title>
+    <meta name="theme-color" content="#F6F3EC">
+  <meta name="description" content="대전대흥교회 청소년부 — 말씀 안에서 자라고, 서로 사랑하며, 세상의 빛이 되는 청소년 공동체">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="대전대흥교회 청소년부">
+  <meta property="og:description" content="말씀 안에서 자라고, 서로 사랑하며, 세상의 빛이 되는 청소년 공동체">
+  <meta property="og:image" content="https://smart-dust.github.io/og.jpg">
+  <link rel="icon" href="logo.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="site-header"></div>
 
-  <header class="page-title wrap">
+  <header class="page-hero"><div class="wrap">
     <h1>커뮤니티</h1>
-    <nav class="chips"><a href="#gallery">사진 갤러리</a><a href="#board">게시판</a></nav>
-  </header>
+    <p>활동 사진을 구경하고, 게시판에서 서로의 이야기를 나눠요.</p>
+  </div></header>
 
-  <main>
+  <main id="main">
     <section class="sec" id="gallery">
-      <div class="wrap">
+      <div class="wrap sec-grid">
         <div class="sec-head"><h2>사진 갤러리</h2></div>
-        <div class="gallery" id="gallery-list"></div>
+        <div class="mosaic" id="gallery-list"></div>
       </div>
     </section>
 
-    <section class="sec tint" id="board">
-      <div class="wrap">
+    <section class="sec soft" id="board">
+      <div class="wrap sec-grid">
         <div class="sec-head"><h2>게시판</h2></div>
-        <div id="board-write" style="margin-bottom:36px"></div>
-        <div id="board-list"></div>
+        <div><div id="board-write" style="margin-bottom:36px"></div>
+        <div id="board-list"></div></div>
       </div>
     </section>
   </main>
