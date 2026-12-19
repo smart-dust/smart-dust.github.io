@@ -2,41 +2,31 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>커뮤니티 - 대전대흥교회 청소년부</title>
-  <meta name="theme-color" content="#F6F4EE">
-  <meta name="description" content="대전대흥교회 청소년부 — 중·고등학생이라면 누구나 함께 예배할 수 있습니다.">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="커뮤니티 - 대전대흥교회 청소년부">
-  <meta property="og:description" content="대전대흥교회 청소년부 — 중·고등학생이라면 누구나 함께 예배할 수 있습니다.">
-  <meta property="og:image" content="https://smart-dust.github.io/og.jpg">
-  <link rel="icon" href="logo.png">
   <link rel="stylesheet" href="style.css">
-  <script type="module" src="layout.js"></script>
 </head>
-<body data-page="community">
-
+<body>
   <div id="site-header"></div>
 
-  <header class="page-hero" id="page-hero" data-banner="community"><div class="wrap">
+  <header class="page-title wrap">
     <h1>커뮤니티</h1>
-    <p>활동 사진을 구경하고, 게시판에서 서로의 이야기를 나눠요.</p>
-  </div></header>
+    <nav class="chips"><a href="#gallery">사진 갤러리</a><a href="#board">게시판</a></nav>
+  </header>
 
-  <main id="main">
+  <main>
     <section class="sec" id="gallery">
-      <div class="wrap sec-grid">
+      <div class="wrap">
         <div class="sec-head"><h2>사진 갤러리</h2></div>
-        <div class="cats" id="gallery-cats"></div>
-        <div class="mosaic" id="gallery-list"></div>
+        <div class="gallery" id="gallery-list"></div>
       </div>
     </section>
 
-    <section class="sec soft" id="board">
-      <div class="wrap sec-grid">
+    <section class="sec tint" id="board">
+      <div class="wrap">
         <div class="sec-head"><h2>게시판</h2></div>
-        <div><div id="board-write" style="margin-bottom:36px"></div>
-        <div id="board-list"></div></div>
+        <div id="board-write" style="margin-bottom:36px"></div>
+        <div id="board-list"></div>
       </div>
     </section>
   </main>
@@ -44,17 +34,10 @@
   <div id="site-footer"></div>
 
   <script type="module">
-    import { esc, mountLayout, ready, session, configured, renderGallery, renderPostList, addPost, fileToDataURL, loginHref, NOT_CONFIGURED_HTML } from "./app.js";
+    import { mountLayout, ready, session, configured, renderGallery, renderPostList, addPost, fileToDataURL, loginHref, NOT_CONFIGURED_HTML } from "./app.js";
     mountLayout("community");
     const $ = (id) => document.getElementById(id);
-    let curCat = "";
-    const drawGallery = () => renderGallery($("gallery-list"), { category: curCat, onCats: (cats) => {
-      const box = $("gallery-cats");
-      if (cats.length < 1) { box.innerHTML = ""; return; }
-      box.innerHTML = ["", ...cats].map((c) => `<button type="button" class="cat-chip${c === curCat ? " on" : ""}" data-c="${esc(c)}">${esc(c) || "전체"}</button>`).join("");
-      box.querySelectorAll("button").forEach((b) => (b.onclick = () => { curCat = b.dataset.c; drawGallery(); }));
-    } });
-    drawGallery();
+    renderGallery($("gallery-list"));
     const listBoard = () => renderPostList($("board-list"), "board", { empty: "첫 글을 남겨 보세요.", search: true, pageSize: 10 });
     listBoard();
 

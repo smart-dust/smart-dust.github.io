@@ -2,44 +2,35 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>공지사항 - 대전대흥교회 청소년부</title>
-  <meta name="theme-color" content="#F6F4EE">
-  <meta name="description" content="대전대흥교회 청소년부 — 중·고등학생이라면 누구나 함께 예배할 수 있습니다.">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="공지사항 - 대전대흥교회 청소년부">
-  <meta property="og:description" content="대전대흥교회 청소년부 — 중·고등학생이라면 누구나 함께 예배할 수 있습니다.">
-  <meta property="og:image" content="https://smart-dust.github.io/og.jpg">
-  <link rel="icon" href="logo.png">
   <link rel="stylesheet" href="style.css">
-  <script type="module" src="layout.js"></script>
 </head>
-<body data-page="notice">
-
+<body>
   <div id="site-header"></div>
 
-  <header class="page-hero" id="page-hero" data-banner="notice"><div class="wrap">
+  <header class="page-title wrap">
     <h1>공지사항</h1>
-    <p>청소년부의 새로운 소식과 다가오는 행사를 가장 먼저 확인하세요.</p>
-  </div></header>
+    <nav class="chips"><a href="#notice">공지</a><a href="#event">행사 안내</a><a href="#bulletin">주보</a></nav>
+  </header>
 
-  <main id="main">
+  <main>
     <section class="sec" id="notice">
-      <div class="wrap sec-grid">
+      <div class="wrap">
         <div class="sec-head"><h2>공지</h2></div>
         <div id="notice-list"></div>
       </div>
     </section>
 
-    <section class="sec soft" id="event">
-      <div class="wrap sec-grid">
+    <section class="sec tint" id="event">
+      <div class="wrap">
         <div class="sec-head"><h2>행사 안내</h2></div>
         <div id="event-list"></div>
       </div>
     </section>
 
     <section class="sec" id="bulletin">
-      <div class="wrap sec-grid">
+      <div class="wrap">
         <div class="sec-head"><h2>주보</h2></div>
         <div id="bulletin-list"></div>
       </div>
