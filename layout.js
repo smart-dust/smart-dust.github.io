@@ -94,12 +94,14 @@ export function setAuth(s) { state = s; saveCache(s); renderAuth(); }
 export function renderFooter(s) {
   const ft = document.getElementById("site-footer");
   if (!ft) return;
-  const sns = [["카카오톡", s.kakao], ["인스타그램", s.instagram], ["유튜브", s.youtube], ["대전대흥교회", s.churchUrl]]
-    .filter(([, u]) => safeUrl(u)).map(([n, u]) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${n}</a>`).join("");
+  const link = (n, u) => (safeUrl(u) ? `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${n} <i>↗</i></a>` : "");
   ft.innerHTML = `<footer class="ft"><div class="wrap">
-    <div class="ft-top"><strong>${esc(s.churchName)}</strong><div class="ft-links">${sns}</div></div>
-    <p class="ft-info">${esc(s.address)}${s.phone ? ` · ${esc(s.phone)}` : ""}${s.email ? ` · ${esc(s.email)}` : ""}</p>
-    <div class="ft-small"><span>© ${new Date().getFullYear()} ${esc(s.churchName)}</span><a href="policy.html#privacy">개인정보처리방침</a><a href="policy.html#terms">이용약관</a></div>
+    <div class="ft-grid">
+      <div class="ft-brand"><strong>${esc(s.churchName)}</strong><p>${esc(s.address)}</p><p>${s.phone ? `<a href="tel:${esc(String(s.phone).replace(/[^\d+]/g, ""))}">${esc(s.phone)}</a>` : ""}${s.email ? ` · ${esc(s.email)}` : ""}</p></div>
+      <div class="ft-col"><h4>바로가기</h4>${link("대전대흥교회 본교", s.churchUrl || CONTENT.churchUrl)}${link("유튜브", s.youtube)}${link("인스타그램", s.instagram)}${link("카카오톡", s.kakao)}</div>
+      <div class="ft-col"><h4>이용 안내</h4><a href="policy.html#privacy">개인정보처리방침</a><a href="policy.html#terms">이용약관</a><a href="login.html">로그인</a></div>
+    </div>
+    <div class="ft-small"><span>© ${new Date().getFullYear()} ${esc(s.churchName)}. All rights reserved.</span></div>
   </div></footer>`;
 }
 
@@ -121,23 +123,75 @@ function initBanner() {
 }
 
 // ---------- 챗봇 ----------
-// chatbot.html : 챗봇 서비스에서 받은 <script> 코드를 그대로 붙여 넣는 파일 (가장 쉬운 방법)
-// chatbot.js   : 자바스크립트로 직접 만들 때 쓰는 파일
+// 화면(둥근 버튼·대화창)은 여기서 만들어 두었어요. 답변 내용은 chatbot.js 에서 직접 쓰면 돼요.
+const linkify = (t) => esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g, "<br>");
+function buildChat(mod) {
+  const name = mod.botName || "청소년부 도우미";
+  const root = document.createElement("div");
+  root.className = "cb";
+  root.innerHTML = `<button class="cb-fab" type="button" aria-label="${esc(name)} 열기" aria-expanded="false"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg></button>
+    <section class="cb-panel" role="dialog" aria-label="${esc(name)}" hidden>
+      <header><b>${esc(name)}</b><button type="button" class="cb-x" aria-label="닫기">×</button></header>
+      <div class="cb-log" aria-live="polite"></div>
+      <div class="cb-chips"></div>
+      <form class="cb-form"><input type="text" maxlength="200" placeholder="궁금한 것을 적어 주세요" aria-label="질문 입력" autocomplete="off"><button type="submit">보내기</button></form>
+    </section>`;
+  document.body.appendChild(root);
+  const fab = root.querySelector(".cb-fab"), panel = root.querySelector(".cb-panel"), log = root.querySelector(".cb-log"), chips = root.querySelector(".cb-chips"), form = root.querySelector("form"), input = form.querySelector("input");
+  const add = (who, text) => { const d = document.createElement("div"); d.className = "cb-m " + who; d.innerHTML = linkify(text); log.appendChild(d); log.scrollTop = log.scrollHeight; return d; };
+  const site = () => (window.DH && window.DH.site) || CONTENT;
+  const ctx = () => ({ site: site(), CONTENT, getPosts: window.DH && window.DH.getPosts, DH: window.DH });
+  // 기본 답변 찾기: chatbot.js 의 answers = [{ keys: ["예배","시간"], reply: "..." }]
+  const match = (q) => {
+    const t = q.replace(/\s+/g, "").toLowerCase();
+    let best = null, score = 0;
+    for (const a of mod.answers || []) {
+      const n = (a.keys || []).filter((k) => t.includes(String(k).replace(/\s+/g, "").toLowerCase())).length;
+      if (n > score) { score = n; best = a; }
+    }
+    return best ? (typeof best.reply === "function" ? best.reply(ctx()) : best.reply) : null;
+  };
+  async function ask(q) {
+    add("me", q);
+    let out;
+    try {
+      if (typeof mod.respond === "function") out = await mod.respond(q, ctx());
+      if (out == null || out === "") out = match(q);
+    } catch (e) { console.warn(e); }
+    if (out == null || out === "") out = mod.fallback || "잘 모르겠어요. 아래 문의처로 연락해 주세요.";
+    (Array.isArray(out) ? out : [out]).forEach((t) => add("bot", String(t)));
+  }
+  (mod.suggestions || []).forEach((s) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = s;
+    b.onclick = () => ask(s); chips.appendChild(b);
+  });
+  let greeted = false;
+  const toggle = (open) => {
+    panel.hidden = !open; fab.setAttribute("aria-expanded", open); root.classList.toggle("open", open);
+    if (open) { if (!greeted) { greeted = true; add("bot", mod.greeting || "안녕하세요! 무엇이 궁금하세요?"); } setTimeout(() => input.focus(), 50); }
+  };
+  fab.onclick = () => toggle(panel.hidden);
+  root.querySelector(".cb-x").onclick = () => toggle(false);
+  form.onsubmit = (e) => { e.preventDefault(); const q = input.value.trim(); if (!q) return; input.value = ""; ask(q); };
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) toggle(false); });
+}
+
 async function initChatbot() {
+  // (선택) chatbot.html : 외부 챗봇 서비스의 <script> 코드를 그대로 붙여 넣는 파일
   try {
     const r = await fetch("chatbot.html", { cache: "no-cache" });
     if (r.ok) {
       const html = (await r.text()).replace(/<!--[\s\S]*?-->/g, "").trim();
       if (html && !/<!doctype|<html/i.test(html)) {
-        const box = document.createElement("div");
-        box.id = "chatbot-root";
-        box.appendChild(document.createRange().createContextualFragment(html)); // script도 실행되게 넣어요
+        const box = document.createElement("div"); box.id = "chatbot-root";
+        box.appendChild(document.createRange().createContextualFragment(html));
         document.body.appendChild(box);
       }
     }
-  } catch (e) { console.warn("chatbot.html", e); }
+  } catch (e) {}
   try {
     const mod = await import("./chatbot.js");
+    if (mod.enabled !== false) buildChat(mod);
     if (typeof mod.default === "function") await mod.default({ CONTENT, get DH() { return window.DH; } });
   } catch (e) { console.warn("chatbot.js", e); }
 }

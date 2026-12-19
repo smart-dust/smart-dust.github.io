@@ -2,14 +2,25 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>회원가입 - 대전대흥교회 청소년부</title>
+  <meta name="theme-color" content="#F6F4EE">
+  <meta name="description" content="대전대흥교회 청소년부 — 중·고등학생이라면 누구나 함께 예배할 수 있습니다.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="회원가입 - 대전대흥교회 청소년부">
+  <meta property="og:description" content="대전대흥교회 청소년부 — 중·고등학생이라면 누구나 함께 예배할 수 있습니다.">
+  <meta property="og:image" content="https://smart-dust.github.io/og.jpg">
+  <link rel="icon" href="logo.png">
   <link rel="stylesheet" href="style.css">
+  <script type="module" src="layout.js"></script>
 </head>
-<body>
+<body data-page="signup">
+
   <div id="site-header"></div>
 
   <main class="auth-page" id="auth">
+    <div class="auth-shell">
+    <aside class="auth-side"><span class="brand-s">대전대흥교회 청소년부</span><div><h2>처음이어도<br><em>괜찮아요</em></h2><p>가입하면 공지와 게시판, 댓글을 이용할 수 있어요.</p></div></aside>
     <div class="auth-card">
       <a class="back" href="index.html">← 홈으로 돌아가기</a>
       <h1>회원가입</h1>
@@ -53,10 +64,10 @@
 
         <!-- 2단계: 정보 입력 -->
         <form class="pane" id="pane2" hidden novalidate>
-          <div class="field"><label for="email">이메일 (아이디)</label><input type="email" id="email" autocomplete="email" placeholder="example@email.com"><small class="hint" id="h-email"></small></div>
+          <div class="field"><label for="email">이메일 (아이디)</label><input type="email" id="email" autocomplete="email" placeholder="이메일(ID)을 입력하세요"><small class="hint" id="h-email"></small></div>
           <div class="field">
             <label for="pw">비밀번호</label>
-            <div class="pw"><input type="password" id="pw" autocomplete="new-password" placeholder="8자 이상, 영문과 숫자 포함"><button type="button" class="eye" data-eye>보기</button></div>
+            <div class="pw"><input type="password" id="pw" autocomplete="new-password" placeholder="8자 이상, 영문+숫자"><button type="button" class="eye" data-eye>보기</button></div>
             <div class="meter"><b id="meter"></b></div>
             <small class="hint" id="h-pw"></small>
           </div>
@@ -93,6 +104,7 @@
         </section>
       </div>
     </div>
+    </div>
   </main>
 
   <div id="site-footer"></div>
@@ -103,7 +115,15 @@
     bindEyes();
     applyAuthBackground(document.getElementById("auth"));
     const $ = (id) => document.getElementById(id);
-    const msg = (t, ok) => { $("msg").className = "msg " + (ok ? "ok" : "err"); $("msg").textContent = t; };
+    const msg = (t, ok, bad) => {
+      $("msg").className = "msg " + (ok ? "ok" : "err"); $("msg").textContent = t;
+      document.querySelectorAll("input.bad").forEach((i) => i.classList.remove("bad"));
+      if (!ok && t) {
+        const els = [$("msg"), ...(bad ? [bad] : [])];
+        if (bad) { bad.classList.add("bad"); bad.focus(); }
+        els.forEach((el) => { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); });
+      }
+    };
 
     if (!configured) {
       $("cfg").innerHTML = NOT_CONFIGURED_HTML;
@@ -166,12 +186,12 @@
         const church = isOther ? $("church-other").value.trim() : "대전대흥교회";
         const code = $("code").value.trim();
 
-        if (!emailOk()) return msg("이메일 형식을 확인해 주세요.");
-        if (!pwOk()) return msg("비밀번호는 8자 이상, 영문과 숫자를 함께 써 주세요.");
-        if (pw !== $("pw2").value) return msg("비밀번호 확인이 일치하지 않습니다.");
-        if (name.length < 2) return msg("이름을 입력해 주세요.");
-        if (!nickOk()) return msg("닉네임은 2~10자, 한글·영문·숫자·_ 만 쓸 수 있어요.");
-        if (isOther && !church) return msg("출석 교회 이름을 입력해 주세요.");
+        if (!emailOk()) return msg("이메일 형식을 확인해 주세요.", false, $("email"));
+        if (!pwOk()) return msg("비밀번호는 8자 이상, 영문과 숫자를 함께 써 주세요.", false, $("pw"));
+        if (pw !== $("pw2").value) return msg("비밀번호 확인이 일치하지 않습니다.", false, $("pw2"));
+        if (name.length < 2) return msg("이름을 입력해 주세요.", false, $("name"));
+        if (!nickOk()) return msg("닉네임은 2~10자, 한글·영문·숫자·_ 만 쓸 수 있어요.", false, $("nick"));
+        if (isOther && !church) return msg("출석 교회 이름을 입력해 주세요.", false, $("church-other"));
 
         $("submit").disabled = true; msg("가입 중...", true);
         flags.signingUp = true;

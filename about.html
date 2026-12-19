@@ -2,56 +2,90 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>교회소개 - 대전대흥교회 청소년부</title>
+  <meta name="theme-color" content="#F6F4EE">
+  <meta name="description" content="대전대흥교회 청소년부 — 중·고등학생이라면 누구나 함께 예배할 수 있습니다.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="교회소개 - 대전대흥교회 청소년부">
+  <meta property="og:description" content="대전대흥교회 청소년부 — 중·고등학생이라면 누구나 함께 예배할 수 있습니다.">
+  <meta property="og:image" content="https://smart-dust.github.io/og.jpg">
+  <link rel="icon" href="logo.png">
   <link rel="stylesheet" href="style.css">
+  <script type="module" src="layout.js"></script>
 </head>
-<body>
+<body data-page="about">
+
   <div id="site-header"></div>
 
-  <header class="page-title wrap">
+  <header class="page-hero" id="page-hero" data-banner="about"><div class="wrap">
     <h1>교회소개</h1>
-    <nav class="chips"><a href="#mission">사명과 비전</a><a href="#worship">예배 안내</a><a href="#leaders">학생 임원</a><a href="#staff">섬기는 사람들</a><a href="#location">오시는 길</a></nav>
-  </header>
+    <p id="intro-lead"></p>
+  </div></header>
 
-  <main>
-    <section class="sec" style="padding-bottom:0">
-      <div class="wrap"><p class="big-text" id="intro"></p></div>
-    </section>
-
-    <section class="sec" id="mission">
-      <div class="wrap rv">
-        <div class="sec-head"><h2>사명과 비전</h2></div>
-        <div class="cols">
-          <div><h3 style="margin-bottom:8px">사명</h3><p id="mission-text"></p></div>
-          <div><h3 style="margin-bottom:8px">비전</h3><p id="vision-text"></p></div>
+  <main id="main">
+    <section class="sec">
+      <div class="wrap sec-grid rv">
+        <div class="sec-head"><h2>청소년부 소개</h2></div>
+        <div>
+          <div class="about-photo" id="about-photo"></div>
+          <p class="lead-text" id="intro"></p>
         </div>
       </div>
     </section>
 
-    <section class="sec tint" id="worship">
-      <div class="wrap rv">
-        <div class="sec-head"><h2>예배 안내</h2></div>
-        <div id="worship-list"></div>
+    <section class="sec soft" id="mission">
+      <div class="wrap sec-grid rv">
+        <div class="sec-head"><h2>사명과 비전</h2></div>
+        <div>
+          <div class="mv"><div><small>사명</small><p id="mission-t"></p></div><div><small>비전</small><p id="vision-t"></p></div></div>
+          <div class="values" id="values"></div>
+        </div>
       </div>
     </section>
 
-    <section class="sec" id="leaders">
-      <div class="wrap rv">
-        <div class="sec-head"><h2>학생 임원</h2></div>
-        <div id="leaders-list"></div>
+    <section class="sec" id="activities">
+      <div class="wrap sec-grid rv">
+        <div class="sec-head"><h2>우리가 하는 일</h2><p>예배와 모임, 특별한 시간들</p></div>
+        <div class="acts" id="acts"></div>
       </div>
     </section>
 
-    <section class="sec tint" id="staff">
-      <div class="wrap rv">
+    <section class="sec soft" id="history" hidden>
+      <div class="wrap sec-grid rv">
+        <div class="sec-head"><h2>걸어온 길</h2></div>
+        <div id="history-list" style="max-width:640px"></div>
+      </div>
+    </section>
+
+    <section class="sec" id="video">
+      <div class="wrap sec-grid rv">
+        <div class="sec-head"><h2>소개 영상</h2><p>예배 분위기를 영상으로 먼저 만나 보세요.</p></div>
+        <div class="intro-video">
+          <div class="embed" id="intro-embed"></div>
+          <div><div class="actions" id="video-btns"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec soft" id="people">
+      <div class="wrap sec-grid rv">
         <div class="sec-head"><h2>섬기는 사람들</h2></div>
-        <div id="staff-list"></div>
+        <div>
+          <div id="staff"></div>
+        </div>
       </div>
     </section>
 
-    <section class="sec" id="location">
-      <div class="wrap rv">
+    <section class="sec" id="faq">
+      <div class="wrap sec-grid rv">
+        <div class="sec-head"><h2>자주 묻는 질문</h2></div>
+        <div id="faq-list" style="max-width:860px"></div>
+      </div>
+    </section>
+
+    <section class="sec soft" id="location">
+      <div class="wrap sec-grid rv">
         <div class="sec-head"><h2>오시는 길</h2></div>
         <div id="loc"></div>
       </div>
@@ -61,16 +95,32 @@
   <div id="site-footer"></div>
 
   <script type="module">
-    import { mountLayout, getSite, renderWorship, renderPeople, renderLocation, nl2br, esc } from "./app.js";
+    import { mountLayout, getSite, esc, rich, safeUrl, slot, ytId, renderValues, renderActivities, renderTimeline, renderFaq, renderPeopleTable, renderLocation, parseRows } from "./app.js";
     mountLayout("about");
     const $ = (id) => document.getElementById(id);
     const site = await getSite();
-    $("intro").textContent = site.intro;
-    $("mission-text").innerHTML = nl2br(esc(site.mission));
-    $("vision-text").innerHTML = nl2br(esc(site.vision));
-    $("worship-list").innerHTML = renderWorship(site.worship);
-    $("leaders-list").innerHTML = renderPeople(site.leaders);
-    $("staff-list").innerHTML = renderPeople(site.staff);
+
+    $("intro-lead").textContent = site.subtitle;
+    $("intro").innerHTML = rich(site.intro);
+    $("about-photo").innerHTML = slot("photo-about-1.jpg", "교회 사진");
+    $("mission-t").innerHTML = rich(site.mission);
+    $("vision-t").innerHTML = rich(site.vision);
+    $("values").innerHTML = renderValues(site.values);
+    $("acts").innerHTML = renderActivities(site.activities);
+
+    if (parseRows(site.history).length) { $("history").hidden = false; $("history-list").innerHTML = renderTimeline(site.history); }
+
+    const vid = ytId(site.introVideo);
+    if (vid) $("intro-embed").innerHTML = `<iframe src="https://www.youtube.com/embed/${vid}" allowfullscreen loading="lazy" title="소개 영상"></iframe>`;
+    else $("video").hidden = true;
+    const btns = [];
+    if (safeUrl(site.introVideo)) btns.push(`<a class="btn solid" target="_blank" rel="noopener" href="${esc(safeUrl(site.introVideo))}">유튜브에서 보기</a>`);
+    if (safeUrl(site.youtube)) btns.push(`<a class="btn" target="_blank" rel="noopener" href="${esc(safeUrl(site.youtube))}">채널 구독하기</a>`);
+    btns.push(`<a class="btn" href="sermon.html">설교 전체 보기</a>`);
+    $("video-btns").innerHTML = btns.join("");
+
+    $("staff").innerHTML = renderPeopleTable(site.staff, site.leaders);
+    $("faq-list").innerHTML = renderFaq(site.faq);
     renderLocation($("loc"), site);
   </script>
 </body>
