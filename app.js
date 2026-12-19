@@ -7,6 +7,7 @@
 import { CONTENT } from "./content.js";
 import { SHOW_SAMPLES, samplePosts } from "./samples.js";
 import { firebaseConfig } from "./firebase-config.js";
+import * as L from "./layout.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import * as F from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -29,6 +30,8 @@ if (configured) {
 
 // 회원가입 중에는 회원 정보를 자동으로 만들지 않도록 하는 표시
 export const flags = { signingUp: false };
+export const status = { denied: false };
+const DENIED_MSG = "글을 불러오지 못했어요. Firebase 콘솔에서 firestore.rules 를 게시했는지 확인해 주세요. (누구나 읽을 수 있는 규칙이 필요해요)";  // 글 읽기 권한이 막혀 있으면 true
 
 export const DEFAULTS = { ...CONTENT };
 
@@ -281,9 +284,9 @@ export async function getPosts(type, { samples = true } = {}) {
       const s = await F.getDocs(q);
       arr = s.docs.map((d) => ({ id: d.id, ...d.data() }));
       arr.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.createdAt?.seconds ?? 1e12) - (a.createdAt?.seconds ?? 1e12));
-    } catch (e) { console.warn(e); }
+    } catch (e) { console.warn(e); if (e && e.code === "permission-denied") status.denied = true; }
   }
-  if (!arr.length && samples && SHOW_SAMPLES) arr = samplePosts()[type] || [];
+  if (!arr.length && samples && SHOW_SAMPLES && !status.denied) arr = samplePosts()[type] || [];
   return arr;
 }
 export async function addPost(type, data) {
@@ -372,7 +375,7 @@ export async function renderPostList(el, type, opts = {}) {
   let all = await getPosts(type);
   if (type === "event") all = sortEvents(all, upcoming);
   if (limit) all = all.slice(0, limit);
-  if (!all.length) { el.innerHTML = `<p class="empty">${empty}</p>`; return; }
+  if (!all.length) { el.innerHTML = `<p class="empty">${status.denied ? DENIED_MSG : empty}</p>`; return; }
   el.innerHTML = `${search && all.length > 3 ? `<div class="search-row"><input type="search" class="search" placeholder="제목·내용으로 검색" aria-label="검색"></div>` : ""}<div class="plist"></div><div class="more-wrap"></div>`;
   const listEl = el.querySelector(".plist"), moreEl = el.querySelector(".more-wrap");
   let q = "", shown = pageSize || Infinity, opened = false;
@@ -418,7 +421,7 @@ export async function renderCompact(el, type, { limit = 4, upcoming = false, hre
         const ev = ddayInfo(p.eventDate);
         return `<a class="crow" href="${href}${p.sample ? "" : "#p-" + p.id}"><span class="t">${p.pinned ? '<span class="pin">고정</span> ' : ""}${p.sample ? '<span class="sample">예시</span> ' : ""}${esc(p.title)}</span><span class="d">${ev ? `${ev.md} · ${ev.label}` : fmtDate(p.createdAt)}</span></a>`;
       }).join("")
-    : `<p class="empty">${empty}</p>`;
+    : `<p class="empty">${status.denied ? DENIED_MSG : empty}</p>`;
 }
 
 // 설교 영상
@@ -427,7 +430,7 @@ export async function renderSermons(el, { limit = 0 } = {}) {
   await ready;
   let list = await getPosts("sermon");
   if (limit) list = list.slice(0, limit);
-  if (!list.length) { el.innerHTML = `<p class="empty">아직 올라온 설교 영상이 없습니다.</p>`; return; }
+  if (!list.length) { el.innerHTML = `<p class="empty">${status.denied ? DENIED_MSG : "아직 올라온 설교 영상이 없습니다."}</p>`; return; }
   el.innerHTML = list.map((p) => {
     const id = ytId(p.url);
     return `<article class="sermon">${id ? `<div class="embed"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy" title="${esc(p.title)}"></iframe></div>` : ""}<h3>${p.sample ? '<span class="sample">예시</span> ' : ""}${esc(p.title)}</h3><div class="d">${fmtDate(p.createdAt)}</div>${p.content ? `<p class="note">${rich(p.content)}</p>` : ""}${session.isStaff && !p.sample ? `<p style="margin-top:8px"><button type="button" class="chip-btn danger" data-del="${p.id}">삭제</button></p>` : ""}</article>`;
@@ -486,7 +489,7 @@ export function renderFaq(text) {
 export function renderPeopleCards(text) {
   const rows = parseRows(text);
   if (!rows.length) return `<p class="empty">준비 중입니다.</p>`;
-  return `<div class="people">${rows.map((r) => `<div class="pcard"><span class="av">${esc((r[1] || r[0] || "?").slice(0, 1))}</span><div><small>${esc(r[0] || "")}</small><b>${esc(r[1] || "")}</b></div></div>`).join("")}</div>`;
+  return `<div class="people">${rows.map((r) => `<div class="pcard"><small>${esc(r[0] || "")}</small><b>${esc(r[1] || "")}</b></div>`).join("")}</div>`;
 }
 export function renderTransport(text) {
   const rows = parseRows(text);
@@ -498,15 +501,15 @@ export function renderLocation(el, site) {
     <div class="loc">
       <div class="map"><iframe src="https://maps.google.com/maps?q=${q}&z=17&output=embed" title="지도" loading="lazy"></iframe></div>
       <div class="loc-info">
-        <p class="addr">${esc(site.address)}</p>
-        <div class="actions">
-          <button type="button" class="btn sm" id="copy-addr">주소 복사</button>
-          <a class="btn sm" href="tel:${telHref(site.phone)}">전화하기</a>
-        </div>
-        <div class="actions" style="margin-top:8px">
-          <a class="btn sm solid" target="_blank" rel="noopener" href="https://map.kakao.com/link/search/${q}">카카오맵</a>
-          <a class="btn sm solid" target="_blank" rel="noopener" href="https://map.naver.com/v5/search/${q}">네이버지도</a>
-          <a class="btn sm solid" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${q}">구글지도</a>
+        <div>
+          <p class="addr">${esc(site.address)}</p>
+          <div class="actions">
+            <button type="button" class="btn sm" id="copy-addr">주소 복사</button>
+            ${site.phone ? `<a class="btn sm" href="tel:${telHref(site.phone)}">전화하기</a>` : ""}
+            <a class="btn sm solid" target="_blank" rel="noopener" href="https://map.kakao.com/link/search/${q}">카카오맵</a>
+            <a class="btn sm solid" target="_blank" rel="noopener" href="https://map.naver.com/v5/search/${q}">네이버지도</a>
+            <a class="btn sm solid" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${q}">구글지도</a>
+          </div>
         </div>
         <div class="transport">${renderTransport(site.transport)}</div>
       </div>
@@ -516,135 +519,23 @@ export function renderLocation(el, site) {
 
 export const NOT_CONFIGURED_HTML = `<div class="note-box"><strong>아직 Firebase가 연결되지 않았어요.</strong><br><code>firebase-config.js</code> 파일에 Firebase 정보를 넣으면 로그인과 관리 기능이 켜집니다.</div>`;
 
-// ---------- 상단 메뉴 / 하단 ----------
-const NAV = [
-  { key: "about", label: "교회소개", href: "about.html", sub: [["사명과 비전", "about.html#mission"], ["우리가 하는 일", "about.html#activities"], ["섬기는 사람들", "about.html#people"], ["오시는 길", "about.html#location"]] },
-  { key: "sermon", label: "설교", href: "sermon.html", sub: [["설교영상", "sermon.html#video"], ["공과공부", "sermon.html#lesson"]] },
-  { key: "notice", label: "공지사항", href: "notice.html", sub: [["공지", "notice.html#notice"], ["행사 안내", "notice.html#event"], ["주보", "notice.html#bulletin"]] },
-  { key: "community", label: "커뮤니티", href: "community.html", sub: [["사진 갤러리", "community.html#gallery"], ["게시판", "community.html#board"]] }
-];
-const ROLE_LABEL = { admin: "관리자", staff: "운영진", member: "일반 회원" };
-
+// ---------- 화면 틀 연결 (상단바·하단은 layout.js 가 먼저 그려요) ----------
 export function mountLayout(active) {
-  if (!document.querySelector('link[rel~="icon"]')) {
-    const l = document.createElement("link"); l.rel = "icon"; l.href = "logo.png"; document.head.appendChild(l);
-  }
-  const skip = document.createElement("a");
-  skip.className = "skip"; skip.href = "#main"; skip.textContent = "본문 바로가기";
-  document.body.prepend(skip);
+  const sync = () => L.setAuth(session.user ? { user: true, nick: session.nick, role: session.role } : { user: false });
+  authReady.then(sync);
+  onSessionChange(sync);
+  document.addEventListener("dh:logout", logout);
 
-  const hd = document.getElementById("site-header");
-  if (hd) {
-    const nav = NAV.map((n) => `<li><a href="${n.href}" class="${n.key === active ? "on" : ""}">${n.label}</a><ul class="sub">${n.sub.map((s) => `<li><a href="${s[1]}">${s[0]}</a></li>`).join("")}</ul></li>`).join("");
-    const sheetNav = NAV.map((n) => `<div class="sg"><a class="sl ${n.key === active ? "on" : ""}" href="${n.href}">${n.label}</a><div class="sc">${n.sub.map((s) => `<a href="${s[1]}">${s[0]}</a>`).join("")}</div></div>`).join("");
-    hd.innerHTML = `<div class="hd" id="hd">
-      <div class="bar">
-        <a class="brand" href="index.html" aria-label="대전대흥교회 청소년부 홈"><img src="logo.png" alt="" onerror="this.remove()"><span>${esc(DEFAULTS.churchName)}</span></a>
-        <nav class="menu" aria-label="주 메뉴"><ul>${nav}</ul></nav>
-        <div class="tools">
-          <div class="auth" id="auth-slot"></div>
-          <a class="btn sm solid ext church-link" href="${esc(DEFAULTS.churchUrl)}" target="_blank" rel="noopener">본교 바로가기 ↗</a>
-          <button class="burger" id="burger" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="sheet"><i></i><i></i></button>
-        </div>
-      </div>
-      <div class="sheet" id="sheet" hidden>
-        <div class="sheet-in">
-          ${sheetNav}
-          <div class="sheet-foot" id="sheet-auth"></div>
-          <a class="btn block church-link" href="${esc(DEFAULTS.churchUrl)}" target="_blank" rel="noopener">본교 바로가기 ↗</a>
-        </div>
-      </div>
-    </div>`;
-
-    const hdEl = document.getElementById("hd"), sheet = document.getElementById("sheet"), burger = document.getElementById("burger");
-    const toggleSheet = (open) => {
-      hdEl.classList.toggle("open", open); sheet.hidden = !open;
-      burger.setAttribute("aria-expanded", open); burger.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
-      document.body.classList.toggle("lock", open);
-    };
-    burger.onclick = () => toggleSheet(sheet.hidden);
-    sheet.addEventListener("click", (e) => { if (e.target.closest("a")) toggleSheet(false); });
-    addEventListener("resize", () => { if (innerWidth > 900 && !sheet.hidden) toggleSheet(false); });
-    addEventListener("keydown", (e) => { if (e.key === "Escape") { toggleSheet(false); document.getElementById("me-menu")?.setAttribute("hidden", ""); } });
-
-    function renderAuth() {
-      const slotEl = document.getElementById("auth-slot"), sa = document.getElementById("sheet-auth");
-      if (!slotEl) return;
-      if (session.user) {
-        const ini = esc((session.nick || "?").slice(0, 1)), role = ROLE_LABEL[session.role] || "일반 회원";
-        slotEl.innerHTML = `<button class="me-btn" id="me-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="내 메뉴"><span class="av">${ini}</span><span class="me-name">${esc(session.nick)}</span></button>
-          <div class="me-menu" id="me-menu" hidden><span class="role-tag">${role}</span><a href="mypage.html">내 정보</a>${session.isStaff ? `<a href="admin.html">관리 페이지</a>` : ""}<button type="button" id="logout-btn">로그아웃</button></div>`;
-        sa.innerHTML = `<div class="sheet-me"><span class="av">${ini}</span><div><b>${esc(session.nick)}님</b><small>${role}</small></div></div>
-          <div class="sheet-links"><a href="mypage.html">내 정보</a>${session.isStaff ? `<a href="admin.html">관리 페이지</a>` : ""}<button type="button" id="logout-btn-2">로그아웃</button></div>`;
-        const menu = document.getElementById("me-menu"), mb = document.getElementById("me-btn");
-        mb.onclick = (e) => { e.stopPropagation(); const open = menu.hidden; menu.hidden = !open; mb.setAttribute("aria-expanded", open); };
-        document.getElementById("logout-btn").onclick = logout;
-        document.getElementById("logout-btn-2").onclick = logout;
-      } else {
-        slotEl.innerHTML = `<a class="login-link" href="${loginHref()}">로그인</a>`;
-        sa.innerHTML = `<a class="btn solid block" href="${loginHref()}">로그인</a>`;
-      }
-      slotEl.classList.add("ready");
-    }
-    document.addEventListener("click", (e) => { const m = document.getElementById("me-menu"); if (m && !m.hidden && !e.target.closest("#auth-slot")) m.hidden = true; });
-    ready.then(renderAuth);
-    authReady.then(renderAuth);
-    onSessionChange(renderAuth);
-
-    getSite().then((s) => { const u = safeUrl(s.churchUrl); if (u) document.querySelectorAll(".church-link").forEach((a) => (a.href = u)); });
-  }
-
-  // 스크롤: 상단바 그림자 + 맨 위로 버튼
-  const top = document.createElement("button");
-  top.className = "totop"; top.type = "button"; top.setAttribute("aria-label", "맨 위로"); top.textContent = "↑";
-  top.onclick = () => scrollTo({ top: 0, behavior: "smooth" });
-  document.body.appendChild(top);
-  const onScroll = () => {
-    document.getElementById("hd")?.classList.toggle("scrolled", scrollY > 8);
-    top.classList.toggle("show", scrollY > 500);
-  };
-  addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
-
-  // 스크롤 등장 효과: 화면 아래에 있는 .rv 영역만 숨겼다가 보이면 나타나게 해요
-  if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const io = new IntersectionObserver((es) => es.forEach((e) => {
-      if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
-    }), { rootMargin: "0px 0px -8% 0px" });
-    document.querySelectorAll(".rv").forEach((el) => {
-      if (el.getBoundingClientRect().top > innerHeight) { el.classList.add("rv-pre"); io.observe(el); }
-    });
-  }
-
-  const ft = document.getElementById("site-footer");
-  if (ft) {
-    getSite().then((s) => {
-      const sns = [["카카오톡", s.kakao], ["인스타그램", s.instagram], ["유튜브", s.youtube], ["대전대흥교회", s.churchUrl]]
-        .filter(([, u]) => safeUrl(u)).map(([n, u]) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${n} ↗</a>`).join("");
-      ft.innerHTML = `<footer class="ft"><div class="wrap">
-        <div class="ft-grid">
-          <div class="ft-brand"><strong>${esc(s.churchName)}</strong><p>${esc(s.address)}</p><p>${esc(s.phone)}${s.email ? " · " + esc(s.email) : ""}</p></div>
-          <div class="ft-col"><h4>둘러보기</h4>${NAV.map((n) => `<a href="${n.href}">${n.label}</a>`).join("")}</div>
-          <div class="ft-col"><h4>바로가기</h4>${sns}</div>
-        </div>
-        <div class="ft-small"><span>© ${new Date().getFullYear()} ${esc(s.churchName)}</span><a href="policy.html#privacy">개인정보처리방침</a><a href="policy.html#terms">이용약관</a></div>
-      </div></footer>`;
-    });
-  }
-
-  // ---------- 챗봇 연결 ----------
-  // chatbot.js 에 챗봇 코드를 붙여 넣으면 모든 페이지에 자동으로 나타나요.
-  // 챗봇이 홈페이지 정보를 쓸 수 있도록 window.DH 로 정보를 열어 둬요.
-  window.DH = { getSite, getPosts, session, CONTENT, esc, rich };
-  getSite().then(async (site) => {
-    try {
-      const src = safeUrl(site.chatbotSrc);
-      if (src) { const sc = document.createElement("script"); sc.src = src; sc.async = true; document.body.appendChild(sc); }
-      const mod = await import("./chatbot.js");
-      if (typeof mod.default === "function") await mod.default({ site, session, getPosts, DH: window.DH });
-      document.dispatchEvent(new CustomEvent("dh:ready", { detail: window.DH }));
-    } catch (e) { console.warn("챗봇을 불러오지 못했습니다", e); }
+  getSite().then(async (s) => {
+    L.renderFooter(s);
+    const u = safeUrl(s.churchUrl); if (u) document.querySelectorAll(".church-link").forEach((a) => (a.href = u));
+    // 관리 페이지에서 올린 배너 사진
+    const h = document.getElementById("page-hero");
+    if (h && h.dataset.banner) { const b = safeImg(await getSiteImage("banner_" + h.dataset.banner)); if (b) L.setBanner(b); }
+    // 챗봇 스크립트 주소 (관리 페이지에서 넣은 경우)
+    const src = safeUrl(s.chatbotSrc);
+    if (src && !document.querySelector(`script[src="${src}"]`)) { const sc = document.createElement("script"); sc.src = src; sc.async = true; document.body.appendChild(sc); }
+    window.DH = { getSite, getPosts, session, CONTENT, esc, rich, site: s };
+    document.dispatchEvent(new CustomEvent("dh:ready", { detail: window.DH }));
   });
 }
-// 청소년부 안내 도우미(챗봇) — 관리자·로그인 화면에서는 자동으로 숨겨져요
-import("./chatbot.js").then((m) => m.initChatbot()).catch((e) => console.warn("챗봇을 불러오지 못했습니다", e));
