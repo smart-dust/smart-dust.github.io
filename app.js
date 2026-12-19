@@ -646,3 +646,5 @@ export function mountLayout(active) {
     } catch (e) { console.warn("챗봇을 불러오지 못했습니다", e); }
   });
 }
+// 청소년부 안내 도우미(챗봇) — 관리자·로그인 화면에서는 자동으로 숨겨져요
+import("./chatbot.js").then((m) => m.initChatbot()).catch((e) => console.warn("챗봇을 불러오지 못했습니다", e));
