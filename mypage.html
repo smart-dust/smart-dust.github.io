@@ -2,57 +2,71 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>내 정보 - 대전대흥교회 청소년부</title>
   <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#F6F3EC">
+  <link rel="icon" href="logo.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="site-header"></div>
 
-  <header class="page-title wrap"><h1>내 정보</h1></header>
+  <header class="page-hero wrap"><h1>내 정보</h1></header>
 
-  <main class="wrap main-pad" style="padding-top:32px">
+  <main id="main" class="wrap main-pad" style="padding-top:32px">
     <div id="gate"></div>
     <div id="app" hidden>
       <section class="panel">
-        <p style="margin-bottom:16px"><span class="badge" id="b-role"></span><span class="badge o" id="b-youth" hidden>청소년부</span><span class="badge g" id="b-verify"></span></p>
+        <div class="me-card">
+          <span class="av" id="me-av">?</span>
+          <div>
+            <h2 id="me-nick"></h2>
+            <p><span class="badge" id="b-role"></span><span class="badge o" id="b-youth" hidden>청소년부</span> <span class="mute" id="p-email-t"></span></p>
+          </div>
+        </div>
         <form id="f-prof" novalidate>
-          <div class="field"><label>이메일</label><input type="text" id="p-email" disabled></div>
-          <div class="field"><label for="p-name">이름</label><input type="text" id="p-name" maxlength="20"></div>
-          <div class="field"><label for="p-nick">닉네임</label><input type="text" id="p-nick" maxlength="10"></div>
-          <div class="field"><label for="p-church">출석 교회</label><input type="text" id="p-church" maxlength="30"></div>
+          <div class="two">
+            <div class="field"><label for="p-nick">닉네임</label><input type="text" id="p-nick" maxlength="10"></div>
+            <div class="field"><label for="p-name">이름</label><input type="text" id="p-name" maxlength="20"></div>
+          </div>
           <button class="btn solid" type="submit">저장하기</button>
           <p class="msg" id="m-prof"></p>
         </form>
       </section>
 
-      <section class="panel" id="code-panel" hidden>
-        <h2>청소년부 코드 인증</h2>
-        <p class="mute" style="margin-bottom:14px">교사에게 받은 교회코드를 입력하면 청소년부 회원으로 표시돼요.</p>
-        <form id="f-code" class="cm-form" style="max-width:420px"><input type="text" id="p-code" maxlength="30" autocomplete="off" placeholder="교회코드" required><button class="btn solid sm" type="submit">인증</button></form>
-        <p class="msg" id="m-code"></p>
-      </section>
+      <details class="more-box">
+        <summary>계정 설정</summary>
+        <div class="inner">
+          <h3>출석 교회</h3>
+          <form id="f-church" class="cm-form" style="max-width:460px"><input type="text" id="p-church" maxlength="30" aria-label="출석 교회"><button class="btn sm solid" type="submit">저장</button></form>
+          <p class="msg" id="m-church"></p>
 
-      <section class="panel">
-        <h2>계정 관리</h2>
-        <div class="actions">
-          <button class="btn" id="btn-verify" hidden>인증 메일 다시 보내기</button>
-          <button class="btn" id="btn-reset">비밀번호 변경 메일 받기</button>
-          <button class="btn" id="btn-logout">로그아웃</button>
+          <div id="code-panel" hidden>
+            <h3>청소년부 코드 인증</h3>
+            <p class="mute" style="font-size:14px;margin-bottom:10px">교사에게 받은 교회코드를 입력하면 청소년부 회원으로 표시돼요.</p>
+            <form id="f-code" class="cm-form" style="max-width:460px"><input type="text" id="p-code" maxlength="30" autocomplete="off" placeholder="교회코드" required><button class="btn solid sm" type="submit">인증</button></form>
+            <p class="msg" id="m-code"></p>
+          </div>
+
+          <h3>계정</h3>
+          <p class="mute" style="font-size:14px;margin-bottom:10px"><span id="b-verify"></span></p>
+          <div class="actions">
+            <button class="btn sm" id="btn-verify" hidden>인증 메일 다시 보내기</button>
+            <button class="btn sm" id="btn-reset">비밀번호 변경 메일 받기</button>
+            <button class="btn sm" id="btn-logout">로그아웃</button>
+          </div>
+          <p class="msg" id="m-acc"></p>
+
+          <h3>회원 탈퇴</h3>
+          <p class="mute" style="font-size:14px;margin-bottom:10px">탈퇴하면 회원 정보가 즉시 삭제되고 되돌릴 수 없어요. 올린 글과 댓글은 남아요.</p>
+          <form id="f-del" style="max-width:460px">
+            <div class="field"><label for="d-pw">비밀번호 확인</label><div class="pw"><input type="password" id="d-pw" autocomplete="current-password"><button type="button" class="eye" data-eye>보기</button></div></div>
+            <button class="btn danger sm" type="submit">회원 탈퇴</button>
+            <p class="msg" id="m-del"></p>
+          </form>
         </div>
-        <p class="msg" id="m-acc"></p>
-      </section>
-
-      <section class="panel">
-        <h2>회원 탈퇴</h2>
-        <p class="mute" style="margin-bottom:14px">탈퇴하면 회원 정보가 즉시 삭제되고 되돌릴 수 없어요. 이미 올린 글과 댓글은 삭제되지 않으니, 필요하면 먼저 직접 지워 주세요.</p>
-        <form id="f-del" style="max-width:420px">
-          <div class="field"><label for="d-pw">비밀번호 확인</label><div class="pw"><input type="password" id="d-pw" autocomplete="current-password"><button type="button" class="eye" data-eye>보기</button></div></div>
-          <button class="btn danger" type="submit">회원 탈퇴</button>
-          <p class="msg" id="m-del"></p>
-        </form>
-      </section>
+      </details>
     </div>
   </main>
 
@@ -72,28 +86,36 @@
 
     function fill() {
       const p = session.profile || {}, u = session.user;
-      $("p-email").value = u.email || "";
+      $("p-email-t").textContent = u.email || "";
+      $("me-nick").textContent = p.nickname || session.nick;
+      $("me-av").textContent = (p.nickname || session.nick || "?").slice(0, 1);
       $("p-name").value = p.name || "";
       $("p-nick").value = p.nickname || session.nick;
       $("p-church").value = p.church || "";
       $("b-role").textContent = { admin: "관리자", staff: "운영진", member: "일반 회원" }[session.role] || "일반 회원";
       $("b-youth").hidden = !p.youth;
       $("code-panel").hidden = !!p.youth;
-      $("b-verify").textContent = u.emailVerified ? "이메일 인증 완료" : "이메일 미인증";
+      $("b-verify").textContent = u.emailVerified ? "이메일 인증이 완료된 계정이에요." : "이메일 인증이 아직이에요. 메일함을 확인해 주세요.";
       $("btn-verify").hidden = u.emailVerified;
     }
 
     $("f-prof").onsubmit = async (e) => {
       e.preventDefault();
-      const name = $("p-name").value.trim(), nick = $("p-nick").value.trim(), church = $("p-church").value.trim();
+      const name = $("p-name").value.trim(), nick = $("p-nick").value.trim();
       if (name.length < 2) return say("m-prof", "이름을 입력해 주세요.");
       if (!/^[가-힣a-zA-Z0-9_]{2,10}$/.test(nick)) return say("m-prof", "닉네임은 2~10자, 한글·영문·숫자·_ 만 쓸 수 있어요.");
       try {
-        await F.updateDoc(F.doc(db, "users", session.user.uid), { name, nickname: nick, church });
+        await F.updateDoc(F.doc(db, "users", session.user.uid), { name, nickname: nick });
         await A.updateProfile(session.user, { displayName: nick });
         await refreshProfile();
-        say("m-prof", "저장했습니다.", true);
+        fill(); say("m-prof", "저장했습니다.", true);
       } catch (err) { console.error(err); say("m-prof", authError(err)); }
+    };
+
+    $("f-church").onsubmit = async (e) => {
+      e.preventDefault();
+      try { await F.updateDoc(F.doc(db, "users", session.user.uid), { church: $("p-church").value.trim() }); await refreshProfile(); say("m-church", "저장했습니다.", true); }
+      catch (err) { console.error(err); say("m-church", authError(err)); }
     };
 
     $("f-code").onsubmit = async (e) => {
