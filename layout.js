@@ -94,14 +94,12 @@ export function setAuth(s) { state = s; saveCache(s); renderAuth(); }
 export function renderFooter(s) {
   const ft = document.getElementById("site-footer");
   if (!ft) return;
-  const link = (n, u) => (safeUrl(u) ? `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${n} <i>↗</i></a>` : "");
+  const sns = [["카카오톡", s.kakao], ["인스타그램", s.instagram], ["유튜브", s.youtube], ["대전대흥교회", s.churchUrl]]
+    .filter(([, u]) => safeUrl(u)).map(([n, u]) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${n}</a>`).join("");
   ft.innerHTML = `<footer class="ft"><div class="wrap">
-    <div class="ft-grid">
-      <div class="ft-brand"><strong>${esc(s.churchName)}</strong><p>${esc(s.address)}</p><p>${s.phone ? `<a href="tel:${esc(String(s.phone).replace(/[^\d+]/g, ""))}">${esc(s.phone)}</a>` : ""}${s.email ? ` · ${esc(s.email)}` : ""}</p></div>
-      <div class="ft-col"><h4>바로가기</h4>${link("대전대흥교회 본교", s.churchUrl || CONTENT.churchUrl)}${link("유튜브", s.youtube)}${link("인스타그램", s.instagram)}${link("카카오톡", s.kakao)}</div>
-      <div class="ft-col"><h4>이용 안내</h4><a href="policy.html#privacy">개인정보처리방침</a><a href="policy.html#terms">이용약관</a><a href="login.html">로그인</a></div>
-    </div>
-    <div class="ft-small"><span>© ${new Date().getFullYear()} ${esc(s.churchName)}. All rights reserved.</span></div>
+    <div class="ft-top"><strong>${esc(s.churchName)}</strong><div class="ft-links">${sns}</div></div>
+    <p class="ft-info">${esc(s.address)}${s.phone ? ` · ${esc(s.phone)}` : ""}${s.email ? ` · ${esc(s.email)}` : ""}</p>
+    <div class="ft-small"><span>© ${new Date().getFullYear()} ${esc(s.churchName)}</span><a href="policy.html#privacy">개인정보처리방침</a><a href="policy.html#terms">이용약관</a></div>
   </div></footer>`;
 }
 
@@ -121,6 +119,29 @@ function initBanner() {
   i.onload = () => { if (!h.classList.contains("has-photo")) setBanner(f); };
   i.src = f;
 }
+
+// ---------- 챗봇 ----------
+// chatbot.html : 챗봇 서비스에서 받은 <script> 코드를 그대로 붙여 넣는 파일 (가장 쉬운 방법)
+// chatbot.js   : 자바스크립트로 직접 만들 때 쓰는 파일
+async function initChatbot() {
+  try {
+    const r = await fetch("chatbot.html", { cache: "no-cache" });
+    if (r.ok) {
+      const html = (await r.text()).replace(/<!--[\s\S]*?-->/g, "").trim();
+      if (html && !/<!doctype|<html/i.test(html)) {
+        const box = document.createElement("div");
+        box.id = "chatbot-root";
+        box.appendChild(document.createRange().createContextualFragment(html)); // script도 실행되게 넣어요
+        document.body.appendChild(box);
+      }
+    }
+  } catch (e) { console.warn("chatbot.html", e); }
+  try {
+    const mod = await import("./chatbot.js");
+    if (typeof mod.default === "function") await mod.default({ CONTENT, get DH() { return window.DH; } });
+  } catch (e) { console.warn("chatbot.js", e); }
+}
+
 // ---------- 시작 ----------
 (function init() {
   if (!document.querySelector('link[rel~="icon"]')) { const l = document.createElement("link"); l.rel = "icon"; l.href = "logo.png"; document.head.appendChild(l); }
