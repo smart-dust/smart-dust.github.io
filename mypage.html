@@ -79,7 +79,7 @@
   <div id="site-footer"></div>
 
   <script type="module">
-    import { mountLayout, configured, auth, db, A, F, ready, session, refreshProfile, bindEyes, authError, logout, NOT_CONFIGURED_HTML } from "./app.js";
+    import { askConfirm, mountLayout, configured, auth, db, A, F, ready, session, refreshProfile, bindEyes, authError, logout, NOT_CONFIGURED_HTML } from "./app.js";
     mountLayout("mypage");
     bindEyes();
     const $ = (id) => document.getElementById(id);
@@ -152,7 +152,7 @@
       e.preventDefault();
       const pw = $("d-pw").value;
       if (!pw) return say("m-del", "비밀번호를 입력해 주세요.");
-      if (!confirm("정말 탈퇴할까요? 되돌릴 수 없습니다.")) return;
+      if (!(await askConfirm("정말 탈퇴할까요? 되돌릴 수 없습니다.", { ok: "탈퇴" }))) return;
       try {
         const u = session.user;
         await A.reauthenticateWithCredential(u, A.EmailAuthProvider.credential(u.email, pw));

@@ -48,9 +48,11 @@ export const CONTENT = {
   staff: "담임목사 | 권신재\n청소년부 예배 문의 | 장세아",
 
   // ---------- 영상 / 링크 ----------
-  introVideo: "https://youtu.be/nD5G_htVfOY",   // 교회 소개 페이지에 나오는 영상
-  youtube: "",      // 유튜브 채널 주소 (예: https://www.youtube.com/@채널이름) — 넣으면 버튼이 생겨요
-  chatbotSrc: "",   // 챗봇 스크립트 주소(https://...) — 코드를 직접 넣을 거면 chatbot.js 에 붙여 넣으세요
+  // 메인 화면 주황 띠에 흘러가는 문구 (한 줄에 하나)
+  ticker: "처음 와도 괜찮아\n함께 예배해요\n친구가 되는 곳\n말씀 안에서 자라요\n주일 오전 11시, 교육선교관 2층\n금요일 저녁 7:30 금요 모임",
+
+  introVideo: "https://youtu.be/nD5G_htVfOY",   // 교회 소개 페이지에 나오는 홍보 영상
+  youtube: "https://www.youtube.com/channel/UCvuhpBUtVLzxeHGDqq0OkhA",      // 유튜브 채널 주소
   playlist: "",     // 유튜브 재생목록 주소
   instagram: "",    // 인스타그램 주소
   kakao: "",        // 카카오톡 오픈채팅 주소

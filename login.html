@@ -28,8 +28,8 @@
       <div id="cfg"></div>
 
       <form id="f-in" novalidate>
-        <div class="field"><label for="email">이메일</label><input type="email" id="email" autocomplete="email" required></div>
-        <div class="field"><label for="pw">비밀번호</label><div class="pw"><input type="password" id="pw" autocomplete="current-password" required><button type="button" class="eye" data-eye>보기</button></div></div>
+        <div class="field"><label for="email">이메일 (ID)</label><input type="email" id="email" autocomplete="email" placeholder="이메일(ID)을 입력하세요" required></div>
+        <div class="field"><label for="pw">비밀번호</label><div class="pw"><input type="password" id="pw" autocomplete="current-password" placeholder="비밀번호를 입력하세요" required><button type="button" class="eye" data-eye>보기</button></div></div>
         <label class="check"><input type="checkbox" id="keep" checked> 로그인 상태 유지</label>
         <button class="btn solid block" type="submit">로그인</button>
         <p class="msg" id="msg" role="alert"></p>
@@ -47,7 +47,12 @@
     bindEyes();
     applyAuthBackground(document.getElementById("auth"));
     const $ = (id) => document.getElementById(id);
-    const msg = (t, ok) => { $("msg").className = "msg " + (ok ? "ok" : "err"); $("msg").textContent = t; };
+    const shake = (...els) => els.forEach((el) => { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); });
+    const msg = (t, ok, bad) => {
+      $("msg").className = "msg " + (ok ? "ok" : "err"); $("msg").textContent = t;
+      document.querySelectorAll("#f-in input").forEach((i) => i.classList.remove("bad"));
+      if (!ok && t) { (bad || []).forEach((i) => i.classList.add("bad")); shake($("msg"), ...(bad || [])); }
+    };
 
     // 로그인 후 돌아갈 곳 (같은 사이트 안의 .html 페이지만 허용)
     const nextParam = new URLSearchParams(location.search).get("next") || "";
@@ -63,13 +68,13 @@
       $("f-in").onsubmit = async (e) => {
         e.preventDefault();
         const email = $("email").value.trim(), pw = $("pw").value;
-        if (!email || !pw) { msg("이메일과 비밀번호를 입력해 주세요."); return; }
+        if (!email || !pw) { msg("이메일과 비밀번호를 입력해 주세요.", false, [!email && $("email"), !pw && $("pw")].filter(Boolean)); return; }
         msg("로그인 중...", true);
         try {
           await A.setPersistence(auth, $("keep").checked ? A.browserLocalPersistence : A.browserSessionPersistence);
           await A.signInWithEmailAndPassword(auth, email, pw);
           location.href = next;
-        } catch (err) { console.error(err); msg(authError(err)); }
+        } catch (err) { console.error(err); msg(authError(err), false, [$("email"), $("pw")]); $("pw").select(); }
       };
 
       $("forgot").onclick = async (e) => {

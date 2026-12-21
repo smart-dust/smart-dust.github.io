@@ -19,16 +19,12 @@
 
   <div id="site-header"></div>
 
-  <header class="page-hero"><div class="wrap">
-    <h1>관리 페이지</h1>
-    
-  </div></header>
-
-  <main id="main" class="wrap main-pad" style="padding-top:28px">
+  <main id="main" class="wrap main-pad admin-main">
     <div id="gate"></div>
 
     <div id="app" hidden>
       <div class="tabs" id="tabs">
+        <span class="side-t">관리 페이지</span>
         <button class="on" data-p="p-dash">대시보드</button>
         <button data-p="p-main">사진·메인</button>
         <button data-p="p-intro">소개·사람</button>
@@ -79,7 +75,9 @@
               </select>
             </div>
             <div class="field"><label id="l-title">제목</label><input type="text" id="post-title" maxlength="80"></div>
-            <div class="field" id="row-date" hidden><label>행사 날짜</label><input type="date" id="post-date"></div>
+            <div class="field" id="row-date" hidden><label id="l-date">행사 날짜</label><input type="date" id="post-date"></div>
+            <div class="field" id="row-preacher" hidden><label>설교자</label><input type="text" id="post-preacher" maxlength="30" placeholder="예) 권신재 목사"></div>
+            <div class="field" id="row-cat" hidden><label>카테고리</label><input type="text" id="post-cat" maxlength="20" list="cat-list" placeholder="예) 수련회, 예배, 행사"><datalist id="cat-list"></datalist></div>
             <div class="field" id="row-content"><label>내용</label><textarea id="post-content" maxlength="5000"></textarea></div>
             <div class="field" id="row-url"><label id="l-url">링크 (선택)</label><input type="url" id="post-url" placeholder="https://"></div>
             <div class="field" id="row-img"><label id="l-img">사진 (선택)</label><input type="file" id="post-img" accept="image/*"></div>
@@ -118,7 +116,7 @@
   <div id="site-footer"></div>
 
   <script type="module">
-    import { rich, mountLayout, configured, db, F, ready, session, getSite, saveSite, getSiteImage, saveSiteImage, addPost, updatePost, removePost, getPosts, parseRows, fileToDataURL, esc, safeImg, fmtDate, downloadFile, toast, CONTENT, NOT_CONFIGURED_HTML } from "./app.js";
+    import { askConfirm, rich, mountLayout, configured, db, F, ready, session, getSite, saveSite, getSiteImage, saveSiteImage, addPost, updatePost, removePost, getPosts, parseRows, fileToDataURL, esc, safeImg, fmtDate, downloadFile, toast, CONTENT, NOT_CONFIGURED_HTML } from "./app.js";
     mountLayout("admin");
     const $ = (id) => document.getElementById(id);
     await ready;
@@ -163,7 +161,6 @@
         history: { label: "연혁", list: ["연도", "내용"] },
         faq: { label: "자주 묻는 질문", list: ["질문", "답"] },
         transport: { label: "교통 안내", list: ["구분", "내용"] },
-        chatbotSrc: { label: "챗봇 스크립트 주소 (선택)", url: true },
         introVideo: { label: "소개 영상 (유튜브 주소)", url: true },
         kakao: { label: "카카오톡 오픈채팅 주소", url: true },
         instagram: { label: "인스타그램 주소", url: true },
@@ -178,7 +175,7 @@
       const PANELS = {
         "p-main": { keys: ["slogan", "subtitle", "verse", "verseRef"], imgs: [["heroImage", "메인 대표 사진"], ["loginImage", "로그인·회원가입 배경 사진"], ["banner_about", "교회소개 위 배너 사진"], ["banner_sermon", "설교 위 배너 사진"], ["banner_notice", "공지사항 위 배너 사진"], ["banner_community", "커뮤니티 위 배너 사진"]] },
         "p-intro": { keys: ["intro", "mission", "vision", "worship", "values", "activities", "history", "faq", "newcomer", "leaders", "staff"], imgs: [] },
-        "p-links": { keys: ["introVideo", "youtube", "chatbotSrc", "playlist", "kakao", "instagram", "churchUrl", "address", "mapQuery", "transport", "phone", "email"], imgs: [] }
+        "p-links": { keys: ["introVideo", "youtube", "playlist", "kakao", "instagram", "churchUrl", "address", "mapQuery", "transport", "phone", "email"], imgs: [] }
       };
       // 글자 꾸미기 도구: 선택한 글자를 **굵게** / ==형광펜== 으로 바꿔요
       function attachFmt(ta) {
@@ -203,8 +200,8 @@
         if (f.type === "textarea") return `<div class="field"><label for="f-${k}">${f.label}</label><textarea id="f-${k}"></textarea>${hint}</div>`;
         return `<div class="field"><label for="f-${k}">${f.label}</label><input type="text" id="f-${k}">${hint}</div>`;
       }
-      function imgHTML([k, label, hint]) {
-        return `<div class="field"><label>${label}</label><div id="ip-${k}"></div><input type="file" id="if-${k}" accept="image/*"><p style="margin-top:8px"><button type="button" class="btn sm danger" data-imgdel="${k}">사진 지우기</button></p></div>`;
+      function imgHTML([k, label]) {
+        return `<div class="imgtile"><div class="thumb" id="ip-${k}"></div><div class="meta"><b>${label}</b><div class="row"><label class="btn sm filebtn">사진 변경<input type="file" id="if-${k}" accept="image/*" hidden></label><button type="button" class="btn sm danger" data-imgdel="${k}">지우기</button></div></div></div>`;
       }
 
       // 목록 편집기 (예배, 임원, 섬기는 사람 등)
@@ -213,9 +210,13 @@
         const rowHTML = (r) => `<div class="le-row" style="--n:${cols.length}">${cols.map((c, i) => (i === 1 && cols.length === 2 && ["values", "faq"].includes(k)) || (i === 1 && k === "activities") ? `<textarea rows="2" placeholder="${c}" aria-label="${c}">${esc(r[i] || "")}</textarea>` : `<input type="text" placeholder="${c}" aria-label="${c}" value="${esc(r[i] || "")}">`).join("")}<button type="button" class="btn sm danger" data-rm>삭제</button></div>`;
         const rows = parseRows(text);
         box.innerHTML = `<div class="le-rows">${(rows.length ? rows : [[]]).map(rowHTML).join("")}</div><button type="button" class="btn sm" data-add>+ 항목 추가</button>`;
-        box.onclick = (e) => {
+        box.onclick = async (e) => {
           if (e.target.matches("[data-add]")) box.querySelector(".le-rows").insertAdjacentHTML("beforeend", rowHTML([]));
-          if (e.target.matches("[data-rm]")) e.target.closest(".le-row").remove();
+          if (e.target.matches("[data-rm]")) {
+            const row = e.target.closest(".le-row");
+            const filled = [...row.querySelectorAll("input, textarea")].some((i) => i.value.trim());
+            if (!filled || (await askConfirm("이 항목을 지울까요?", { ok: "지우기", danger: true }))) row.remove();
+          }
         };
       }
       const serializeList = (k) => [...$("l-" + k).querySelectorAll(".le-row")]
@@ -223,7 +224,7 @@
         .filter((l) => l.replace(/\|/g, "").trim()).join("\n");
 
       function showImg(k, src) {
-        $("ip-" + k).innerHTML = src ? `<img class="preview" src="${src}" alt="">` : ``;
+        $("ip-" + k).innerHTML = src ? `<img src="${src}" alt="">` : `<span>기본 사진</span>`;
       }
 
       (async () => {
@@ -231,7 +232,7 @@
         const imgSrc = {};
         for (const k of ["heroImage", "loginImage", "banner_about", "banner_sermon", "banner_notice", "banner_community"]) imgSrc[k] = safeImg(await getSiteImage(k));
         for (const [pid, cfg] of Object.entries(PANELS)) {
-          $(pid).innerHTML = `<form class="admin-form" data-panel="${pid}">${cfg.imgs.map(imgHTML).join("")}${cfg.keys.map(fieldHTML).join("")}<button class="btn solid" type="submit">저장하기</button><p class="msg"></p></form>`;
+          $(pid).innerHTML = `<form class="admin-form" data-panel="${pid}">${cfg.imgs.length ? `<div class="imgs">${cfg.imgs.map(imgHTML).join("")}</div>` : ""}${cfg.keys.map(fieldHTML).join("")}<div class="savebar"><button class="btn solid" type="submit">저장하기</button><p class="msg"></p></div></form>`;
           cfg.keys.forEach((k) => { if (FIELD[k].list) initList(k, site[k]); else { $("f-" + k).value = site[k] ?? ""; if ($("f-" + k).tagName === "TEXTAREA") attachFmt($("f-" + k)); } });
           cfg.imgs.forEach(([k]) => {
             showImg(k, imgSrc[k]);
@@ -267,7 +268,7 @@
         notice: { name: "공지사항", url: "관련 링크 (선택)", urlHint: "", pin: true },
         event: { name: "행사 안내", url: "관련 링크 (선택)", urlHint: "", pin: true, date: true },
         bulletin: { name: "주보", url: "주보 파일 링크 (선택)", urlHint: "" },
-        sermon: { name: "설교영상", url: "유튜브 영상 주소 (필수)", urlHint: "", needUrl: true },
+        sermon: { name: "설교영상", url: "유튜브 영상 주소 (필수)", urlHint: "", needUrl: true, date: true, preacher: true },
         lesson: { name: "공과공부", url: "자료 링크 (선택)", urlHint: "" },
         gallery: { name: "사진 갤러리", gallery: true },
         board: { name: "게시판 글", manage: true }
@@ -284,6 +285,9 @@
         $("row-url").hidden = !!t.gallery || !!t.manage;
         $("row-date").hidden = !t.date || !!t.manage;
         $("row-pin").hidden = !t.pin || !!t.manage;
+        $("l-date").textContent = sel.value === "sermon" ? "설교 날짜" : "행사 날짜";
+        $("row-preacher").hidden = !t.preacher;
+        $("row-cat").hidden = !t.gallery;
         $("l-url").textContent = t.url || "링크";
         $("l-title").textContent = t.gallery ? "사진 설명 (선택)" : "제목";
         $("post-img").multiple = !!t.gallery;
@@ -306,14 +310,15 @@
         const list = await getPosts(type);
         if (!list.length) { box.className = ""; box.innerHTML = `<p class="empty">아직 올린 글이 없습니다.</p>`; return; }
         if (type === "gallery") {
+          $("cat-list").innerHTML = [...new Set(list.map((p) => p.category).filter(Boolean))].map((c) => `<option value="${esc(c)}">`).join("");
           box.className = "mosaic";
-          box.innerHTML = list.map((p) => `<figure class="shot"><img src="${safeImg(p.image)}" alt="" style="cursor:default"><button class="btn sm danger x" data-del="${p.id}">삭제</button></figure>`).join("");
+          box.innerHTML = list.map((p) => `<figure class="shot"><img src="${safeImg(p.image)}" alt="" style="cursor:default">${p.category ? `<span class="cat-tag">${esc(p.category)}</span>` : ""}<button class="btn sm danger x" data-del="${p.id}">삭제</button></figure>`).join("");
         } else {
           box.className = "";
           box.innerHTML = list.map((p) => `<div class="arow"><div><b>${p.pinned ? "[고정] " : ""}${esc(p.title)}</b><span class="mute" style="font-size:13px">${p.author && type === "board" ? esc(p.author) + " · " : ""}${p.eventDate ? esc(p.eventDate) + " · " : ""}${fmtDate(p.createdAt)}</span></div><div class="btns">${type === "board" ? "" : `<button class="btn sm" data-edit="${p.id}">수정</button>`}<button class="btn sm danger" data-del="${p.id}">삭제</button></div></div>`).join("");
         }
         box.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
-          if (!confirm("삭제할까요?")) return;
+          if (!(await askConfirm("정말 삭제할까요? 되돌릴 수 없어요.", { ok: "삭제", danger: true }))) return;
           try { await removePost(b.dataset.del); } catch (err) { console.error(err); toast("삭제하지 못했어요"); return; }
           if (editing && editing.id === b.dataset.del) { cancelEdit(); typeChanged(); } else loadList();
         }));
@@ -321,7 +326,7 @@
           const p = list.find((x) => x.id === b.dataset.edit);
           editing = { id: p.id };
           $("post-title").value = p.title || ""; $("post-content").value = p.content || "";
-          $("post-url").value = p.url || ""; $("post-date").value = p.eventDate || ""; $("post-pin").checked = !!p.pinned;
+          $("post-url").value = p.url || ""; $("post-date").value = (type === "sermon" ? p.sermonDate : p.eventDate) || ""; $("post-preacher").value = p.preacher || ""; $("post-pin").checked = !!p.pinned;
           $("post-submit").textContent = "수정 저장"; $("post-cancel").hidden = false;
           $("post-title").scrollIntoView({ behavior: "smooth", block: "center" });
         }));
@@ -336,12 +341,13 @@
         try {
           if (t.gallery) {
             if (!files.length) throw new Error("사진을 골라 주세요.");
-            for (const f of files) await addPost("gallery", { title, image: await fileToDataURL(f, 1000, 0.72) });
+            for (const f of files) await addPost("gallery", { title, category: $("post-cat").value.trim(), image: await fileToDataURL(f, 1000, 0.72) });
           } else {
             if (!title) throw new Error("제목을 적어 주세요.");
             if (t.needUrl && !/(youtu\.be\/|youtube\.com\/)/.test(url)) throw new Error("유튜브 영상 주소를 넣어 주세요.");
             if (url && !/^https?:\/\//i.test(url)) throw new Error("링크는 https:// 로 시작해야 합니다.");
-            const fields = { title, content, url, pinned: !!t.pin && $("post-pin").checked, eventDate: t.date ? $("post-date").value : "" };
+            const fields = { title, content, url, pinned: !!t.pin && $("post-pin").checked, eventDate: t.date && type !== "sermon" ? $("post-date").value : "" };
+            if (type === "sermon") { fields.sermonDate = $("post-date").value; fields.preacher = $("post-preacher").value.trim(); }
             const image = files[0] ? await fileToDataURL(files[0], 1000, 0.75) : null;
             if (editing) await updatePost(editing.id, image ? { ...fields, image } : fields);
             else await addPost(type, { ...fields, image: image || "" });
@@ -418,12 +424,12 @@
         $("user-list").querySelectorAll("[data-role]").forEach((s) => (s.onchange = async () => {
           const u = users.find((x) => x.id === s.dataset.role);
           const to = s.value, label = ROLES.find((r) => r[0] === to)[1];
-          if (!confirm(`'${u.nickname || u.name}'님의 권한을 '${label}'(으)로 바꿀까요?`)) { s.value = u.role || "member"; return; }
+          if (!(await askConfirm(`'${u.nickname || u.name}'님의 권한을 '${label}'(으)로 바꿀까요?`, { ok: "변경" }))) { s.value = u.role || "member"; return; }
           try { await F.updateDoc(F.doc(db, "users", u.id), { role: to }); u.role = to; $("u-msg").className = "msg ok"; $("u-msg").textContent = "권한을 바꿨습니다."; drawUsers(); }
           catch (err) { console.error(err); s.value = u.role || "member"; $("u-msg").className = "msg err"; $("u-msg").textContent = "권한을 바꾸지 못했습니다."; }
         }));
         $("user-list").querySelectorAll("[data-rm]").forEach((b) => (b.onclick = async () => {
-          if (!confirm("이 회원 정보를 목록에서 삭제할까요?\n(로그인 계정 자체는 Firebase 콘솔 > Authentication에서 지워야 완전히 삭제돼요. 그 사람이 다시 로그인하면 일반 회원으로 자동 생성돼요.)")) return;
+          if (!(await askConfirm("이 회원 정보를 목록에서 삭제할까요? (로그인 계정 자체는 Firebase 콘솔 > Authentication에서 지워야 완전히 삭제돼요.)", { ok: "삭제", danger: true }))) return;
           await F.deleteDoc(F.doc(db, "users", b.dataset.rm));
           users = users.filter((x) => x.id !== b.dataset.rm);
           drawUsers();

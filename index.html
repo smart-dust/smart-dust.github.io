@@ -25,7 +25,7 @@
         <p class="hero-sub" id="hero-sub"></p>
         <div class="actions">
           <a class="btn accent" href="about.html">교회 소개</a>
-          <a class="btn light" href="about.html#location">오시는 길</a>
+          <a class="btn light" href="#loc-sec">오시는 길</a>
         </div>
       </div>
     </section>
@@ -83,7 +83,7 @@
   <div id="site-footer"></div>
 
   <script type="module">
-    import { mountLayout, getSite, getSiteImage, ready, esc, rich, safeImg, safeUrl, hlTitle, ytId, parseRows, renderTimes, renderValues, renderCompact, renderGallery, renderLocation, getPosts, fmtDate } from "./app.js";
+    import { mountLayout, getSite, getSiteImage, ready, esc, rich, safeImg, safeUrl, hlTitle, ytId, parseRows, renderTimes, renderValues, renderCompact, renderGallery, sermonMeta, sortSermons, renderLocation, getPosts, fmtDate } from "./app.js";
     mountLayout("home");
     const $ = (id) => document.getElementById(id);
     const site = await getSite();
@@ -99,8 +99,9 @@
       if (src) $("hero").style.backgroundImage = `url("${src.replace(/"/g, "%22")}")`;
     })();
 
-    const words = [site.slogan, "말씀", "예배", "공동체", "청소년부"];
-    $("marquee").innerHTML = [...words, ...words, ...words, ...words].map((t) => `<span>${esc(t)}</span>`).join("");
+    const words = String(site.ticker || "").split(/\n|\\n/).map((x) => x.trim()).filter(Boolean);
+    if (!words.length) words.push(site.slogan);
+    $("marquee").innerHTML = [...words, ...words, ...words, ...words, ...words, ...words].map((t) => `<span>${esc(t)}</span>`).join("");
 
     if (site.verse) { $("verse-text").innerHTML = rich(site.verse); $("verse-ref").textContent = site.verseRef || ""; }
     else { $("verse-k").textContent = "청소년부 소개"; $("verse-text").innerHTML = rich(site.intro); }
@@ -114,12 +115,12 @@
     renderGallery($("gallery"), { limit: 8 }).then((n) => { if (n) $("gallery-sec").hidden = false; else $("loc-sec").classList.add("tint"); });
 
     ready.then(async () => {
-      const list = await getPosts("sermon");
+      const list = sortSermons(await getPosts("sermon"));
       const p = list[0], f = $("sermon-feature");
       if (!p) { f.innerHTML = `<p class="mute">아직 올라온 설교 영상이 없습니다.</p>`; return; }
       const id = ytId(p.url);
       f.innerHTML = `${id ? `<div class="embed"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy" title="${esc(p.title)}"></iframe></div>` : "<div></div>"}
-        <div><h3>${p.sample ? '<span class="sample">예시</span> ' : ""}${esc(p.title)}</h3><p class="d">${fmtDate(p.createdAt)}</p>
+        <div><h3>${p.sample ? '<span class="sample">예시</span> ' : ""}${esc(p.title)}</h3><p class="d">${sermonMeta(p)}</p>
         <div class="actions"><a class="btn solid" href="sermon.html">설교 더 보기</a>${safeUrl(site.youtube) ? `<a class="btn" target="_blank" rel="noopener" href="${esc(safeUrl(site.youtube))}">유튜브 채널</a>` : ""}</div></div>`;
     });
     renderLocation($("location"), site);

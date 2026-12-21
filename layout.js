@@ -91,15 +91,28 @@ function renderAuth() {
 export function setAuth(s) { state = s; saveCache(s); renderAuth(); }
 
 // ---------- 하단 ----------
+(() => {
+  if (document.getElementById("dh-hand")) return;
+  const k = document.createElement("link");
+  k.id = "dh-hand"; k.rel = "stylesheet";
+  k.href = "https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap";
+  document.head.appendChild(k);
+})();
+
 export function renderFooter(s) {
   const ft = document.getElementById("site-footer");
   if (!ft) return;
-  const sns = [["카카오톡", s.kakao], ["인스타그램", s.instagram], ["유튜브", s.youtube], ["대전대흥교회", s.churchUrl]]
-    .filter(([, u]) => safeUrl(u)).map(([n, u]) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${n}</a>`).join("");
+  const link = (n, u) => (safeUrl(u) ? `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${n} <i>↗</i></a>` : "");
+  const tel = s.phone ? `<a href="tel:${esc(String(s.phone).replace(/[^\d+]/g, ""))}">${esc(s.phone)}</a>` : "";
   ft.innerHTML = `<footer class="ft"><div class="wrap">
-    <div class="ft-top"><strong>${esc(s.churchName)}</strong><div class="ft-links">${sns}</div></div>
-    <p class="ft-info">${esc(s.address)}${s.phone ? ` · ${esc(s.phone)}` : ""}${s.email ? ` · ${esc(s.email)}` : ""}</p>
-    <div class="ft-small"><span>© ${new Date().getFullYear()} ${esc(s.churchName)}</span><a href="policy.html#privacy">개인정보처리방침</a><a href="policy.html#terms">이용약관</a></div>
+    <div class="ft-row">
+      <strong class="ft-name">${esc(s.churchName)}</strong>
+      <nav class="ft-links" aria-label="바로가기">${link("대전대흥교회 본교", s.churchUrl || CONTENT.churchUrl)}${link("유튜브", s.youtube)}${link("인스타그램", s.instagram)}${link("카카오톡", s.kakao)}</nav>
+    </div>
+    <div class="ft-row ft-sub">
+      <span>${esc(s.address || "")}${tel ? " · " + tel : ""}</span>
+      <span class="ft-legal"><a href="policy.html#privacy">개인정보처리방침</a><a href="policy.html#terms">이용약관</a><span>© ${new Date().getFullYear()}</span></span>
+    </div>
   </div></footer>`;
 }
 
@@ -118,28 +131,6 @@ function initBanner() {
   const f = `banner-${h.dataset.banner}.jpg`, i = new Image();
   i.onload = () => { if (!h.classList.contains("has-photo")) setBanner(f); };
   i.src = f;
-}
-
-// ---------- 챗봇 ----------
-// chatbot.html : 챗봇 서비스에서 받은 <script> 코드를 그대로 붙여 넣는 파일 (가장 쉬운 방법)
-// chatbot.js   : 자바스크립트로 직접 만들 때 쓰는 파일
-async function initChatbot() {
-  try {
-    const r = await fetch("chatbot.html", { cache: "no-cache" });
-    if (r.ok) {
-      const html = (await r.text()).replace(/<!--[\s\S]*?-->/g, "").trim();
-      if (html && !/<!doctype|<html/i.test(html)) {
-        const box = document.createElement("div");
-        box.id = "chatbot-root";
-        box.appendChild(document.createRange().createContextualFragment(html)); // script도 실행되게 넣어요
-        document.body.appendChild(box);
-      }
-    }
-  } catch (e) { console.warn("chatbot.html", e); }
-  try {
-    const mod = await import("./chatbot.js");
-    if (typeof mod.default === "function") await mod.default({ CONTENT, get DH() { return window.DH; } });
-  } catch (e) { console.warn("chatbot.js", e); }
 }
 
 // ---------- 시작 ----------
@@ -172,5 +163,4 @@ async function initChatbot() {
     });
   }
 
-  initChatbot();
 })();

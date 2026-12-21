@@ -60,7 +60,7 @@
 
     <section class="sec" id="video">
       <div class="wrap sec-grid rv">
-        <div class="sec-head"><h2>소개 영상</h2><p>예배 분위기를 영상으로 먼저 만나 보세요.</p></div>
+        <div class="sec-head"><h2>홍보 영상</h2><p>대전대흥교회 청소년부를 소개하는 영상이에요.</p></div>
         <div class="intro-video">
           <div class="embed" id="intro-embed"></div>
           <div><div class="actions" id="video-btns"></div></div>
@@ -73,7 +73,7 @@
         <div class="sec-head"><h2>섬기는 사람들</h2></div>
         <div>
           <div id="staff"></div>
-          <div id="leaders-wrap" hidden style="margin-top:32px"><h3 style="margin-bottom:12px;font-size:17px">학생 임원</h3><div id="leaders"></div></div>
+          <div id="leaders-wrap" hidden style="margin-top:36px"><h3 class="tbl-title">학생 임원</h3><div id="leaders"></div></div>
         </div>
       </div>
     </section>
@@ -96,7 +96,7 @@
   <div id="site-footer"></div>
 
   <script type="module">
-    import { mountLayout, getSite, esc, rich, safeUrl, slot, ytId, renderValues, renderActivities, renderTimeline, renderFaq, renderPeopleCards, renderLocation, parseRows } from "./app.js";
+    import { mountLayout, getSite, esc, rich, safeUrl, slot, ytId, renderValues, renderActivities, renderTimeline, renderFaq, renderPeopleTable, renderLocation, parseRows } from "./app.js";
     mountLayout("about");
     const $ = (id) => document.getElementById(id);
     const site = await getSite();
@@ -112,16 +112,15 @@
     if (parseRows(site.history).length) { $("history").hidden = false; $("history-list").innerHTML = renderTimeline(site.history); }
 
     const vid = ytId(site.introVideo);
-    if (vid) $("intro-embed").innerHTML = `<iframe src="https://www.youtube.com/embed/${vid}" allowfullscreen loading="lazy" title="소개 영상"></iframe>`;
+    if (vid) $("intro-embed").innerHTML = `<iframe src="https://www.youtube.com/embed/${vid}" allowfullscreen loading="lazy" title="홍보 영상"></iframe>`;
     else $("video").hidden = true;
     const btns = [];
     if (safeUrl(site.introVideo)) btns.push(`<a class="btn solid" target="_blank" rel="noopener" href="${esc(safeUrl(site.introVideo))}">유튜브에서 보기</a>`);
-    if (safeUrl(site.youtube)) btns.push(`<a class="btn" target="_blank" rel="noopener" href="${esc(safeUrl(site.youtube))}">채널 구독하기</a>`);
-    btns.push(`<a class="btn" href="sermon.html">설교 전체 보기</a>`);
+    if (safeUrl(site.youtube)) btns.push(`<a class="btn" target="_blank" rel="noopener" href="${esc(safeUrl(site.youtube))}">유튜브 채널</a>`);
     $("video-btns").innerHTML = btns.join("");
 
-    $("staff").innerHTML = renderPeopleCards(site.staff);
-    if (parseRows(site.leaders).length) { $("leaders-wrap").hidden = false; $("leaders").innerHTML = renderPeopleCards(site.leaders); }
+    $("staff").innerHTML = renderPeopleTable(site.staff);
+    if (parseRows(site.leaders).length) { $("leaders-wrap").hidden = false; $("leaders").innerHTML = renderPeopleTable(site.leaders); }
     $("faq-list").innerHTML = renderFaq(site.faq);
     renderLocation($("loc"), site);
   </script>

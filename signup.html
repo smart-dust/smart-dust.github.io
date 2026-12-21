@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="style.css">
   <script type="module" src="layout.js"></script>
 </head>
-<body data-page="signup">
+<body data-page="signup" class="signup">
 
   <div id="site-header"></div>
 
@@ -35,6 +35,7 @@
         <section class="pane" id="pane1">
           <div class="agree all"><input type="checkbox" id="a-all"><label for="a-all">전체 동의</label></div>
 
+          <div class="ag-col">
           <div class="agree"><input type="checkbox" class="a-req" id="a-priv"><label for="a-priv"><span class="req">(필수)</span>개인정보 수집·이용 동의</label><a href="policy.html#privacy" target="_blank" rel="noopener">전문</a></div>
           <div class="agree-box">
             <ol>
@@ -45,7 +46,9 @@
               <li>동의하지 않을 수 있으나, 동의하지 않으면 회원가입이 제한됩니다.</li>
             </ol>
           </div>
+          </div>
 
+          <div class="ag-col">
           <div class="agree"><input type="checkbox" class="a-req" id="a-terms"><label for="a-terms"><span class="req">(필수)</span>서비스 이용약관 동의</label><a href="policy.html#terms" target="_blank" rel="noopener">전문</a></div>
           <div class="agree-box">
             <ol>
@@ -54,9 +57,10 @@
               <li>긴급 상황, 재난, 교회 방침에 따라 서비스가 예고 없이 제한되거나 중단될 수 있습니다.</li>
             </ol>
           </div>
+          </div>
 
           <div class="agree"><input type="checkbox" class="a-req" id="a-age"><label for="a-age"><span class="req">(필수)</span>만 14세 이상입니다</label></div>
-          <p class="hint" style="margin:8px 0 18px">만 14세 미만은 보호자 동의가 필요해요. 담당 교사에게 문의해 주세요.</p>
+          <p class="hint age-hint">만 14세 미만은 보호자 동의가 필요해요. 담당 교사에게 문의해 주세요.</p>
 
           <button class="btn solid block" id="to2" disabled>다음</button>
           <div class="auth-links"><span class="mute">이미 계정이 있나요?</span><a href="login.html">로그인 하기</a></div>
@@ -64,10 +68,10 @@
 
         <!-- 2단계: 정보 입력 -->
         <form class="pane" id="pane2" hidden novalidate>
-          <div class="field"><label for="email">이메일 (아이디)</label><input type="email" id="email" autocomplete="email" placeholder="example@email.com"><small class="hint" id="h-email"></small></div>
+          <div class="field"><label for="email">이메일 (아이디)</label><input type="email" id="email" autocomplete="email" placeholder="이메일(ID)을 입력하세요"><small class="hint" id="h-email"></small></div>
           <div class="field">
             <label for="pw">비밀번호</label>
-            <div class="pw"><input type="password" id="pw" autocomplete="new-password" placeholder="8자 이상, 영문과 숫자 포함"><button type="button" class="eye" data-eye>보기</button></div>
+            <div class="pw"><input type="password" id="pw" autocomplete="new-password" placeholder="8자 이상, 영문+숫자"><button type="button" class="eye" data-eye>보기</button></div>
             <div class="meter"><b id="meter"></b></div>
             <small class="hint" id="h-pw"></small>
           </div>
@@ -91,8 +95,8 @@
             <input type="text" id="code" maxlength="30" autocomplete="off" placeholder="교사에게 받은 코드">
             <small class="hint">코드를 입력하면 청소년부 회원으로 가입돼요. 없다면 비워 두세요.</small>
           </div>
-          <p class="msg" id="msg" role="alert"></p>
           <div class="row-btns"><button type="button" class="btn" id="to1">이전</button><button type="submit" class="btn solid" id="submit">가입 완료하기</button></div>
+          <p class="msg" id="msg" role="alert"></p>
         </form>
 
         <!-- 3단계: 가입 완료 -->
@@ -115,7 +119,15 @@
     bindEyes();
     applyAuthBackground(document.getElementById("auth"));
     const $ = (id) => document.getElementById(id);
-    const msg = (t, ok) => { $("msg").className = "msg " + (ok ? "ok" : "err"); $("msg").textContent = t; };
+    const msg = (t, ok, bad) => {
+      $("msg").className = "msg " + (ok ? "ok" : "err"); $("msg").textContent = t;
+      document.querySelectorAll("input.bad").forEach((i) => i.classList.remove("bad"));
+      if (!ok && t) {
+        const els = [$("msg"), ...(bad ? [bad] : [])];
+        if (bad) { bad.classList.add("bad"); bad.focus(); }
+        els.forEach((el) => { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); });
+      }
+    };
 
     if (!configured) {
       $("cfg").innerHTML = NOT_CONFIGURED_HTML;
@@ -178,12 +190,12 @@
         const church = isOther ? $("church-other").value.trim() : "대전대흥교회";
         const code = $("code").value.trim();
 
-        if (!emailOk()) return msg("이메일 형식을 확인해 주세요.");
-        if (!pwOk()) return msg("비밀번호는 8자 이상, 영문과 숫자를 함께 써 주세요.");
-        if (pw !== $("pw2").value) return msg("비밀번호 확인이 일치하지 않습니다.");
-        if (name.length < 2) return msg("이름을 입력해 주세요.");
-        if (!nickOk()) return msg("닉네임은 2~10자, 한글·영문·숫자·_ 만 쓸 수 있어요.");
-        if (isOther && !church) return msg("출석 교회 이름을 입력해 주세요.");
+        if (!emailOk()) return msg("이메일 형식을 확인해 주세요.", false, $("email"));
+        if (!pwOk()) return msg("비밀번호는 8자 이상, 영문과 숫자를 함께 써 주세요.", false, $("pw"));
+        if (pw !== $("pw2").value) return msg("비밀번호 확인이 일치하지 않습니다.", false, $("pw2"));
+        if (name.length < 2) return msg("이름을 입력해 주세요.", false, $("name"));
+        if (!nickOk()) return msg("닉네임은 2~10자, 한글·영문·숫자·_ 만 쓸 수 있어요.", false, $("nick"));
+        if (isOther && !church) return msg("출석 교회 이름을 입력해 주세요.", false, $("church-other"));
 
         $("submit").disabled = true; msg("가입 중...", true);
         flags.signingUp = true;

@@ -31,9 +31,25 @@ if (configured) {
 // 회원가입 중에는 회원 정보를 자동으로 만들지 않도록 하는 표시
 export const flags = { signingUp: false };
 export const status = { denied: false };
-const DENIED_MSG = "글을 불러오지 못했어요. Firebase 콘솔에서 firestore.rules 를 게시했는지 확인해 주세요. (누구나 읽을 수 있는 규칙이 필요해요)";  // 글 읽기 권한이 막혀 있으면 true
+const DENIED_MSG = "글을 불러오지 못했어요. (읽기 권한 오류)";  // 글 읽기 권한이 막혀 있으면 true
 
 export const DEFAULTS = { ...CONTENT };
+
+// 읽기 규칙이 '로그인한 사람만'으로 되어 있어도 손님이 글을 볼 수 있게, 막히면 익명 연결로 한 번 다시 시도해요.
+// (Firebase 콘솔 > Authentication > 로그인 방법 > 익명 을 켜 두면 동작해요. 새 규칙을 게시했다면 필요 없어요.)
+let anonTry = null;
+async function guestRetry(fn) {
+  try { return await fn(); }
+  catch (e) {
+    if (!(e && e.code === "permission-denied") || !auth) throw e;
+    await authReady;                       // 로그인 복원이 끝난 뒤에 판단해요
+    if (auth.currentUser) return await fn();
+    anonTry = anonTry || A.signInAnonymously(auth).catch(() => null);
+    const r = await anonTry;
+    if (!r) throw e;
+    return await fn();
+  }
+}
 
 // ---------- 사이트 내용 (관리 페이지에서 바꾼 값이 있으면 그 값이 우선) ----------
 let siteCache = null;
@@ -42,7 +58,7 @@ export async function getSite() {
   let data = {};
   if (configured) {
     try {
-      const s = await F.getDoc(F.doc(db, "settings", "site"));
+      const s = await guestRetry(() => F.getDoc(F.doc(db, "settings", "site")));
       if (s.exists()) data = s.data();
     } catch (e) { console.warn("설정을 불러오지 못했습니다", e); }
   }
@@ -61,7 +77,7 @@ export async function getSiteImage(key) {
   let v = "";
   if (configured) {
     try {
-      const s = await F.getDoc(F.doc(db, "settings", "img_" + key));
+      const s = await guestRetry(() => F.getDoc(F.doc(db, "settings", "img_" + key)));
       if (s.exists()) v = s.data().data || "";
     } catch (e) { console.warn(e); }
     if (!v) { const site = await getSite(); v = site[key] || ""; } // 이전 버전에서 저장한 사진도 인식
@@ -99,7 +115,8 @@ export function onSessionChange(fn) { listeners.push(fn); }
 export const authReady = new Promise((resolve) => {
   if (!configured) { resolve(session); return; }
   let first = true;
-  A.onAuthStateChanged(auth, async (u) => {
+  A.onAuthStateChanged(auth, async (u0) => {
+    const u = u0 && !u0.isAnonymous ? u0 : null;   // 익명 연결은 '비로그인'으로 취급해요
     session.user = u; applyProfile(u, null);
     if (u) {
       try {
@@ -281,7 +298,7 @@ export async function getPosts(type, { samples = true } = {}) {
   if (configured) {
     try {
       const q = F.query(F.collection(db, "posts"), F.where("type", "==", type));
-      const s = await F.getDocs(q);
+      const s = await guestRetry(() => F.getDocs(q));
       arr = s.docs.map((d) => ({ id: d.id, ...d.data() }));
       arr.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.createdAt?.seconds ?? 1e12) - (a.createdAt?.seconds ?? 1e12));
     } catch (e) { console.warn(e); if (e && e.code === "permission-denied") status.denied = true; }
@@ -311,7 +328,7 @@ export function sortEvents(list, upcomingOnly) {
 // 댓글
 export async function getComments(postId) {
   try {
-    const s = await F.getDocs(F.query(F.collection(db, "comments"), F.where("postId", "==", postId)));
+    const s = await guestRetry(() => F.getDocs(F.query(F.collection(db, "comments"), F.where("postId", "==", postId))));
     return s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.createdAt?.seconds ?? 1e12) - (b.createdAt?.seconds ?? 1e12));
   } catch (e) { console.warn(e); return []; }
 }
@@ -351,7 +368,7 @@ async function loadComments(d) {
     ${list.map((c) => `<div class="cmt"><div><b>${esc(c.author)}</b> <span class="mute">${fmtDate(c.createdAt)}</span>${session.isStaff || (session.user && c.uid === session.user.uid) ? ` <button type="button" class="link-btn" data-cdel="${c.id}">삭제</button>` : ""}</div><p>${rich(c.content)}</p></div>`).join("")}
     ${session.user ? `<form class="cm-form"><input type="text" maxlength="500" placeholder="댓글을 입력하세요" aria-label="댓글" required><button class="btn sm solid" type="submit">등록</button></form>` : `<p class="mute"><a class="link" href="${loginHref()}">로그인</a> 후 댓글을 쓸 수 있어요.</p>`}`;
   box.querySelectorAll("[data-cdel]").forEach((b) => (b.onclick = async () => {
-    if (!confirm("댓글을 삭제할까요?")) return;
+    if (!(await askConfirm("댓글을 삭제할까요?"))) return;
     try { await F.deleteDoc(F.doc(db, "comments", b.dataset.cdel)); loadComments(d); } catch (e) { console.error(e); toast("삭제하지 못했어요"); }
   }));
   const form = box.querySelector(".cm-form");
@@ -387,7 +404,7 @@ export async function renderPostList(el, type, opts = {}) {
     const mb = moreEl.querySelector("button");
     if (mb) mb.onclick = () => { shown += pageSize; draw(); };
     listEl.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
-      if (!confirm("이 글을 삭제할까요?")) return;
+      if (!(await askConfirm("이 글을 삭제할까요?"))) return;
       try { await removePost(b.dataset.del); all = all.filter((p) => p.id !== b.dataset.del); draw(); }
       catch (e) { console.error(e); toast("삭제하지 못했어요. 권한을 확인해 주세요."); }
     }));
@@ -424,30 +441,43 @@ export async function renderCompact(el, type, { limit = 4, upcoming = false, hre
     : `<p class="empty">${status.denied ? DENIED_MSG : empty}</p>`;
 }
 
+// 설교: 날짜(직접 입력한 날짜 우선) 최신순, 설교자 표시
+export const dotDate = (d) => String(d || "").replace(/-/g, ".");
+export function sortSermons(list) {
+  const key = (p) => p.sermonDate || (p.createdAt && p.createdAt.seconds ? new Date(p.createdAt.seconds * 1000).toISOString().slice(0, 10) : "");
+  return [...list].sort((a, b) => key(b).localeCompare(key(a)));
+}
+export function sermonMeta(p) {
+  const d = p.sermonDate ? dotDate(p.sermonDate) : fmtDate(p.createdAt);
+  return esc(d) + (p.preacher ? ` · ${esc(p.preacher)}` : "");
+}
+
 // 설교 영상
 export async function renderSermons(el, { limit = 0 } = {}) {
   el.innerHTML = `<div class="skel"></div>`;
   await ready;
-  let list = await getPosts("sermon");
+  let list = sortSermons(await getPosts("sermon"));
   if (limit) list = list.slice(0, limit);
   if (!list.length) { el.innerHTML = `<p class="empty">${status.denied ? DENIED_MSG : "아직 올라온 설교 영상이 없습니다."}</p>`; return; }
   el.innerHTML = list.map((p) => {
     const id = ytId(p.url);
-    return `<article class="sermon">${id ? `<div class="embed"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy" title="${esc(p.title)}"></iframe></div>` : ""}<h3>${p.sample ? '<span class="sample">예시</span> ' : ""}${esc(p.title)}</h3><div class="d">${fmtDate(p.createdAt)}</div>${p.content ? `<p class="note">${rich(p.content)}</p>` : ""}${session.isStaff && !p.sample ? `<p style="margin-top:8px"><button type="button" class="chip-btn danger" data-del="${p.id}">삭제</button></p>` : ""}</article>`;
+    return `<article class="sermon">${id ? `<div class="embed"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy" title="${esc(p.title)}"></iframe></div>` : ""}<h3>${p.sample ? '<span class="sample">예시</span> ' : ""}${esc(p.title)}</h3><div class="d">${sermonMeta(p)}</div>${p.content ? `<p class="note">${rich(p.content)}</p>` : ""}${session.isStaff && !p.sample ? `<p style="margin-top:8px"><button type="button" class="chip-btn danger" data-del="${p.id}">삭제</button></p>` : ""}</article>`;
   }).join("");
   el.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
-    if (!confirm("이 영상을 삭제할까요?")) return;
+    if (!(await askConfirm("이 영상을 삭제할까요?"))) return;
     try { await removePost(b.dataset.del); renderSermons(el, { limit }); } catch (e) { console.error(e); toast("삭제하지 못했어요"); }
   }));
 }
 
 // 사진 갤러리: 올린 사진이 없으면 '사진 자리'를 보여줘요 (photo-gallery-1.jpg ~)
-export async function renderGallery(el, { limit = 0, slots = 6 } = {}) {
+export async function renderGallery(el, { limit = 0, category = "", onCats = null } = {}) {
   await ready;
   let list = await getPosts("gallery", { samples: false });
+  if (onCats) onCats([...new Set(list.map((p) => p.category).filter(Boolean))]);
+  if (category) list = list.filter((p) => p.category === category);
   if (limit) list = list.slice(0, limit);
   if (!list.length) { el.innerHTML = `<p class="empty">아직 올라온 사진이 없습니다.</p>`; return 0; }
-  el.innerHTML = list.map((p) => `<figure class="shot"><img src="${safeImg(p.image)}" alt="${esc(p.title)}" loading="lazy">${p.title ? `<figcaption>${esc(p.title)}</figcaption>` : ""}${session.isStaff ? `<button type="button" class="chip-btn danger x" data-del="${p.id}">삭제</button>` : ""}</figure>`).join("");
+  el.innerHTML = list.map((p) => `<figure class="shot"><img src="${safeImg(p.image)}" alt="${esc(p.title)}" loading="lazy">${p.title || p.category ? `<figcaption>${p.category ? `<span class="cat">${esc(p.category)}</span> ` : ""}${esc(p.title)}</figcaption>` : ""}${session.isStaff ? `<button type="button" class="chip-btn danger x" data-del="${p.id}">삭제</button>` : ""}</figure>`).join("");
   el.querySelectorAll(".shot img").forEach((im) => (im.onclick = () => {
     const box = document.createElement("div");
     box.className = "lightbox";
@@ -456,10 +486,28 @@ export async function renderGallery(el, { limit = 0, slots = 6 } = {}) {
     document.body.appendChild(box);
   }));
   el.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
-    if (!confirm("이 사진을 삭제할까요?")) return;
-    try { await removePost(b.dataset.del); renderGallery(el, { limit, slots }); } catch (e) { console.error(e); toast("삭제하지 못했어요"); }
+    if (!(await askConfirm("이 사진을 삭제할까요?"))) return;
+    try { await removePost(b.dataset.del); renderGallery(el, { limit, category, onCats }); } catch (e) { console.error(e); toast("삭제하지 못했어요"); }
   }));
   return list.length;
+}
+
+// ---------- 확인 창 (삭제 전에 한 번 더 물어봐요) ----------
+export function askConfirm(message, { ok = "삭제", danger = true } = {}) {
+  return new Promise((resolve) => {
+    const prev = document.activeElement;
+    const box = document.createElement("div");
+    box.className = "dlg";
+    box.innerHTML = `<div class="dlg-box" role="alertdialog" aria-modal="true" aria-label="확인"><p>${esc(message).replace(/\n/g, "<br>")}</p><div class="actions"><button type="button" class="btn sm" data-n>취소</button><button type="button" class="btn sm ${danger ? "danger-solid" : "solid"}" data-y>${esc(ok)}</button></div></div>`;
+    const done = (v) => { box.remove(); removeEventListener("keydown", key); prev && prev.focus && prev.focus(); resolve(v); };
+    const key = (e) => { if (e.key === "Escape") done(false); };
+    box.onclick = (e) => { if (e.target === box) done(false); };
+    box.querySelector("[data-n]").onclick = () => done(false);
+    box.querySelector("[data-y]").onclick = () => done(true);
+    addEventListener("keydown", key);
+    document.body.appendChild(box);
+    box.querySelector("[data-n]").focus();
+  });
 }
 
 // ---------- 내용 조각 ----------
@@ -486,10 +534,10 @@ export function renderTimeline(text) {
 export function renderFaq(text) {
   return parseRows(text).map((r) => `<details class="faq"><summary>${esc(r[0] || "")}</summary><p>${rich(r.slice(1).join(" | "))}</p></details>`).join("");
 }
-export function renderPeopleCards(text) {
-  const rows = parseRows(text);
+export function renderPeopleTable(...texts) {
+  const rows = texts.flatMap((t) => parseRows(t));
   if (!rows.length) return `<p class="empty">준비 중입니다.</p>`;
-  return `<div class="people">${rows.map((r) => `<div class="pcard"><small>${esc(r[0] || "")}</small><b>${esc(r[1] || "")}</b></div>`).join("")}</div>`;
+  return `<div class="ptable"><div class="prow head"><span>직분</span><span>이름</span></div>${rows.map((r) => `<div class="prow"><span>${esc(r[0] || "")}</span><b>${esc(r[1] || "")}</b></div>`).join("")}</div>`;
 }
 export function renderTransport(text) {
   const rows = parseRows(text);
@@ -500,27 +548,36 @@ export function renderLocation(el, site) {
   el.innerHTML = `
     <div class="loc">
       <div class="map"><iframe src="https://maps.google.com/maps?q=${q}&z=17&output=embed" title="지도" loading="lazy"></iframe></div>
-      <div class="loc-info">
-        <div>
-          <p class="addr">${esc(site.address)}</p>
-          <div class="actions">
-            <button type="button" class="btn sm" id="copy-addr">주소 복사</button>
-            ${site.phone ? `<a class="btn sm" href="tel:${telHref(site.phone)}">전화하기</a>` : ""}
-            <a class="btn sm solid" target="_blank" rel="noopener" href="https://map.kakao.com/link/search/${q}">카카오맵</a>
-            <a class="btn sm solid" target="_blank" rel="noopener" href="https://map.naver.com/v5/search/${q}">네이버지도</a>
-            <a class="btn sm solid" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${q}">구글지도</a>
-          </div>
+      <div class="loc-bar">
+        <div class="loc-addr">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+          <span class="addr">${esc(site.address)}</span>
+          <button type="button" class="copy" id="copy-addr" aria-label="주소 복사">복사</button>
         </div>
-        <div class="transport">${renderTransport(site.transport)}</div>
+        <div class="loc-btns">
+          <a class="btn sm kakao" target="_blank" rel="noopener" href="https://map.kakao.com/link/search/${q}">카카오맵</a>
+          <a class="btn sm naver" target="_blank" rel="noopener" href="https://map.naver.com/v5/search/${q}">네이버지도</a>
+        </div>
       </div>
+      ${parseRows(site.transport).length ? `<div class="transport">${renderTransport(site.transport)}</div>` : ""}
     </div>`;
-  el.querySelector("#copy-addr").onclick = () => copyText(site.address, "주소를 복사했어요");
+  const cp = el.querySelector("#copy-addr");
+  cp.onclick = () => { copyText(site.address, "주소를 복사했어요"); cp.textContent = "복사됨 ✓"; cp.classList.add("done"); setTimeout(() => { cp.textContent = "복사"; cp.classList.remove("done"); }, 1600); };
 }
 
 export const NOT_CONFIGURED_HTML = `<div class="note-box"><strong>아직 Firebase가 연결되지 않았어요.</strong><br><code>firebase-config.js</code> 파일에 Firebase 정보를 넣으면 로그인과 관리 기능이 켜집니다.</div>`;
 
 // ---------- 화면 틀 연결 (상단바·하단은 layout.js 가 먼저 그려요) ----------
 export function mountLayout(active) {
+  // 주소창에 #오시는길 같은 표시가 있으면, 내용이 다 그려진 뒤에 한 번 더 그 자리로 맞춰요
+  if (location.hash.length > 1) {
+    let moved = false;
+    const stop = () => (moved = true);
+    ["wheel", "touchstart", "keydown", "mousedown"].forEach((ev) => addEventListener(ev, stop, { once: true, passive: true }));
+    const fix = () => { if (moved) return; const t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView({ block: "start" }); };
+    [500, 1200, 2400].forEach((ms) => setTimeout(fix, ms));
+    addEventListener("load", () => setTimeout(fix, 100));
+  }
   const sync = () => L.setAuth(session.user ? { user: true, nick: session.nick, role: session.role } : { user: false });
   authReady.then(sync);
   onSessionChange(sync);
@@ -532,10 +589,9 @@ export function mountLayout(active) {
     // 관리 페이지에서 올린 배너 사진
     const h = document.getElementById("page-hero");
     if (h && h.dataset.banner) { const b = safeImg(await getSiteImage("banner_" + h.dataset.banner)); if (b) L.setBanner(b); }
-    // 챗봇 스크립트 주소 (관리 페이지에서 넣은 경우)
-    const src = safeUrl(s.chatbotSrc);
-    if (src && !document.querySelector(`script[src="${src}"]`)) { const sc = document.createElement("script"); sc.src = src; sc.async = true; document.body.appendChild(sc); }
     window.DH = { getSite, getPosts, session, CONTENT, esc, rich, site: s };
     document.dispatchEvent(new CustomEvent("dh:ready", { detail: window.DH }));
+    // 챗봇: 화면·디자인·답변은 모두 chatbot.js 한 파일에 있어요
+    import("./chatbot.js").then((m) => m.default && m.default({ CONTENT, DH: window.DH, site: s })).catch((e) => console.warn("chatbot.js", e));
   });
 }
