@@ -110,10 +110,14 @@ const SONGS = {
   "감사": ["좋으신 하나님", "참 아름다워라", "주 하나님 지으신 모든 세계", "예수 사랑하심은"],
 };
 const SONG_CHIP = { 묵상: "묵상 찬양", 잔잔한: "잔잔한 찬양", 신나는: "신나는 찬양", 감사: "감사 찬양" };
+const songBag = {}; let songMood = "묵상", lastSong = "";
 function pickSongs(text) {
-  const k = /묵상/.test(text) ? "묵상" : /잔잔|조용|차분/.test(text) ? "잔잔한" : /신나|빠른|밝은|흥/.test(text) ? "신나는" : /감사/.test(text) ? "감사" : pick("sg", Object.keys(SONGS));
-  const list = SONGS[k].slice().sort(() => Math.random() - 0.5).slice(0, k === "묵상" ? 4 : 3);
-  return { mood: k, list };
+  const mood = /다른 ?(곡|찬양)/.test(text) ? songMood : /묵상/.test(text) ? "묵상" : /잔잔|조용|차분/.test(text) ? "잔잔한" : /신나|빠른|밝은|흥/.test(text) ? "신나는" : /감사/.test(text) ? "감사" : pick("sg", Object.keys(SONGS));
+  songMood = mood;
+  let bag = songBag[mood];
+  if (!bag || !bag.length) { bag = SONGS[mood].slice().sort(() => Math.random() - 0.5); if (bag.length > 1 && bag[bag.length - 1] === lastSong) bag.unshift(bag.pop()); songBag[mood] = bag; }
+  lastSong = bag.pop();
+  return { mood, song: lastSong };
 }
 
 // ---------- 교회 소개 ----------
@@ -145,7 +149,7 @@ const FUN = () => pick("fun", [[GO], ["오늘 뭐 먹지?", "찬양 뭐 듣지?"
 
 // ---------- 질문 규칙 (위에서부터 먼저 맞는 것) ----------
 const RULES = [
-  ["crisis", /죽고|자살|자해|극단|사라지고 ?싶|너무 ?힘들|우울|따돌|왕따|학교 ?폭력|학폭|맞았|괴롭/],
+  ["crisis", /죽고|자살|자해|극단|사라지고 ?싶|너무 ?힘들|우울|따돌|왕따|학교 ?폭력|학폭|맞고 ?있|폭행|괴롭/],
   ["pii", /\d{2,3}-?\d{3,4}-?\d{4}|[\w.+-]+@[\w-]+\.[\w.]+/],
   ["rude", /꺼져|꺼지|닥쳐|시끄러|씨발|ㅅㅂ|병신|지랄/],
   ["bye", /잘 ?가|안녕히 ?(계세요|가세요)|바이바이|^바이|\bbye\b|종료|그만 ?할게|나갈게|다음에 ?(봐|봬|뵐)/i],
@@ -157,11 +161,12 @@ const RULES = [
   ["rps", /가위|바위|묵찌빠|^보[\s.!?~,]*$/],
   ["today", /오늘 ?(무슨|몇)? ?(요일|날짜|며칠)|몇 ?월 ?며칠|지금 ?(몇 ?시|시간)|현재 ?시간/],
   ["team", /작은 ?예수|찬양단|찬양 ?팀|찬양팀|반주|싱어|밴드/],
-  ["song", /찬양 ?(추천|곡|노래|뭐)|추천 ?찬양|노래 ?(추천|뭐)|뭐 ?듣|찬송|잔잔한 ?찬양|신나는 ?찬양|감사 ?찬양|다른 ?찬양|묵상 ?찬양|묵상(?!.*(말씀|구절))|^찬양/],
+  ["song", /찬양 ?(추천|곡|노래|뭐)|다른 ?곡|추천 ?찬양|노래 ?(추천|뭐)|뭐 ?듣|찬송|잔잔한 ?찬양|신나는 ?찬양|감사 ?찬양|다른 ?찬양|묵상 ?찬양|묵상(?!.*(말씀|구절))|^찬양/],
   ["food", /뭐 ?먹|뭘 ?먹|먹을 ?거|먹고 ?싶|야식|(점심|저녁|아침|간식) ?(추천|메뉴)|메뉴 ?추천|다른 ?메뉴|배고/],
   ["prep", /복장|옷|준비물|성경책|가져|뭐 ?입|챙/],
   ["pray", /기도(가|는|를)? ?(뭐|어떻게|하는)|기도하는 ?법/],
   ["biblehow", /성경.*(어떻게|읽는|읽을)|성경 ?읽/],
+  ["sermon", /설교 ?말씀|말씀 ?영상/],
   ["verse", /말씀|성경 ?(구절|말씀|추천)|구절|bible|힘이 ?필요|감사할 ?때|시험·진로|마음이 ?불안|신앙이 ?흔들|흔들릴/i],
   ["thanks", /고마워|고맙|감사합|감사해요|땡큐|thank/i],
   ["greet", /^(안녕|하이|hi\b|hello|ㅎㅇ|반가)/i],
@@ -216,7 +221,7 @@ const RULES = [
   ["youtube", /유튜브|youtube|채널/i],
   ["sermon", /설교|영상|녹화|다시보기/],
   ["notice", /공지|행사|수련회|일정|소식|주보|캠프/],
-  ["school", /시험|(?<!성경 ?)공부|숙제|학원|성적|수행평가|개학|월요일/],
+  ["school", /시험|(^|[^경])공부|숙제|학원|성적|수행평가|개학|월요일/],
   ["parent", /학부모|부모|엄마|아빠|보호자|아들|딸/],
   ["baptism", /세례|입교|학습/],
   ["contact", /연락|전화|문의|번호|카톡|카카오|이메일|메일|인스타|상담/],
@@ -266,15 +271,15 @@ const GOSPEL_KEYS = [["성령", /성령/], ["부활", /부활/], ["삼위일체"
 
 
 // 사이트의 '자주 묻는 질문'(faq)에서 비슷한 질문 찾기
-function faqAnswer(text, s) {
+function faqAnswer(text, s, min = 3) {
   const toks = String(text).replace(/[?!.,~·]/g, " ").split(/\s+/).filter((w) => w.length >= 2);
   let best = null, score = 0;
   for (const [q, a] of rows(s.faq)) {
     if (!a) continue;
-    const sc = toks.filter((w) => q.includes(w) || a.includes(w)).length;
+    const sc = toks.filter((w) => q.includes(w)).length * 2 + toks.filter((w) => a.includes(w) && !q.includes(w)).length;
     if (sc > score) { score = sc; best = a; }
   }
-  return score >= 1 ? best : null;
+  return score >= min ? best : null;
 }
 
 export function reply(q, s = {}) {
@@ -306,11 +311,11 @@ export function reply(q, s = {}) {
       return R(pick("tm", ["작은예수찬양단은 대흥교회 청소년부의 찬양단이에요. 예배 때 함께 찬양으로 앞장서요.", "작은예수찬양단은 청소년부 예배에서 찬양을 이끄는 팀이에요."]) + "\n" + (filled.length ? filled.map(([k, v]) => `• ${k}: ${v}`).join("\n") : "멤버 소개는 준비 중이에요."), { chips: ["찬양 추천", "예배 안내"] });
     }
     case "song": {
-      const { mood, list } = pickSongs(text);
+      const { mood, song } = pickSongs(text);
       const others = Object.keys(SONG_CHIP).filter((m) => m !== mood).sort(() => Math.random() - 0.5).slice(0, 2).map((m) => SONG_CHIP[m]);
-      return R(pick("so", ["이런 찬양은 어때요?", "함께 들어 보면 좋을 찬양을 골라 봤어요.", "오늘은 이 곡들을 추천해요."]) + `\n(${mood === "묵상" ? "묵상할 때 듣기 좋은 찬양" : mood + " 분위기"})\n` + list.map((t) => `• ${t}`).join("\n"), { chips: ["다른 찬양", ...others] });
+      return R(pick("so", ["이 곡은 어때요?", "오늘은 이 찬양을 들어 보세요.", "한 곡 골라 봤어요.", "이 찬양을 추천해요."]) + `\n(${mood === "묵상" ? "묵상할 때 듣기 좋은 찬양" : mood + " 분위기"})\n• ${song}`, { chips: ["다른 곡", ...others] });
     }
-    case "prep": return R(pick("pr", ["준비물이나 복장은 사이트에 따로 안내돼 있지 않아요. 궁금하시면 문의해 주세요.", "특별히 안내된 준비물이나 복장은 없어요. 확인이 필요하시면 문의해 주세요."]), { links: contactLinks(s), chips: ["예배 안내"] });
+    case "prep": { const f = faqAnswer(text, s, 2); if (f) return R(f, { chips: [GO] }); } return R(pick("pr", ["준비물이나 복장은 사이트에 따로 안내돼 있지 않아요. 궁금하시면 문의해 주세요.", "특별히 안내된 준비물이나 복장은 없어요. 확인이 필요하시면 문의해 주세요."]), { links: contactLinks(s), chips: ["예배 안내"] });
     case "pray": return R(pick("py", ["기도는 하나님께 마음을 이야기하는 거예요. 어려운 말은 필요 없고, 있는 그대로 말씀드리면 돼요.", "기도는 하나님과 대화하는 거예요. 감사한 일, 힘든 일, 부탁하고 싶은 일 모두 괜찮아요."]), { chips: ["오늘의 말씀", GO] });
     case "biblehow": return R(pick("bh", ["성경이 처음이라면 요한복음부터 천천히 읽어 보세요. 하루에 한 장씩, 마음에 남는 구절을 적어 두면 좋아요.", "처음 읽는다면 요한복음이 좋아요. 한 번에 많이 읽기보다 조금씩, 꾸준히 읽어 보세요."]), { chips: ["오늘의 말씀", "신앙이 흔들릴 때"] });
     case "verse": {
@@ -353,7 +358,7 @@ export function reply(q, s = {}) {
     case "comfort": return R(pick("cf", ["그런 날이 있죠. 말씀 하나 같이 읽어 볼까요?", "마음이 무거운 날이군요. 힘이 될 만한 말씀을 골라 드릴게요.", "그랬군요. 혼자 끙끙 앓지 않아도 돼요."]) + "\n담당 선생님께 이야기하고 싶다면 연락처도 알려드릴 수 있어요.", { chips: ["힘이 필요할 때", "문의하기"] });
     case "location": return R(pick("lo", ["오시는 길은 이래요.", "위치를 알려드릴게요.", "여기로 오시면 돼요.", "주소는 아래와 같아요."]) + "\n" + (s.address || "오시는 길은 교회소개에서 확인하실 수 있어요."), { links: [mapLink(s), about].filter(Boolean), chips: ["주차 안내", "예배 안내"] });
     case "parking": return R(pick("pk", ["본교회 주차장을 이용하실 수 있어요. 제1주차장, 제2주차장이 있어요.", "주차는 본교회 주차장(제1, 제2주차장)을 이용하시면 돼요.", "제1주차장과 제2주차장, 두 곳의 본교회 주차장을 이용하실 수 있어요."]), { links: [mapLink(s)].filter(Boolean), chips: ["오시는 길", "예배 안내"] });
-    case "end": return R("끝나는 시간은 사이트에 따로 안내돼 있지 않아요. 궁금하시면 문의해 주세요.", { links: contactLinks(s), chips: ["예배 안내"] });
+    case "end": { const f = faqAnswer(text, s, 2); if (f) return R(f, { chips: [GO] }); } return R("끝나는 시간은 사이트에 따로 안내돼 있지 않아요. 궁금하시면 문의해 주세요.", { links: contactLinks(s), chips: ["예배 안내"] });
     case "late": return R(pick("lt", ["조금 늦어도 괜찮아요. 올 수 있는 시간에 편하게 오세요.", "늦더라도 마음 편하게 오세요. 기다리고 있을게요."]), { chips: ["예배 안내", "오시는 길"] });
     case "worship": {
       const w = rows(s.worship);
@@ -361,7 +366,8 @@ export function reply(q, s = {}) {
       const nm = pastor ? (/(목사|전도사)$/.test(pastor.n) ? pastor.n + "님" : pastor.n) : "";
       const who = nm ? (nm.endsWith("님") ? nm + "이세요" : ie(nm)) : "";
       const fmt = (r) => r.length >= 3 ? pick("wf", [`${eun(r[0])} ${r[1]}, ${r[2]}에서 드려요.`, `${r[1]}에 ${r[2]}에서 ${eul(r[0])} 드려요.`, `${r[0]} 시간은 ${r[1]}이고, 장소는 ${ie(r[2])}.`]) : r.join(" · ");
-      const tail = pick("wt", ["대상은 중·고등학생이라면 누구나예요.", "중·고등학생이라면 누구나 함께 예배할 수 있어요.", "중·고등학생이라면 누구든 환영해요."]) + (who ? "\n" + pick("wp", [`담당 교역자는 ${who}.`, `${eun(nm)} 청소년부를 맡아 이끌고 계세요.`]) : "");
+      const cr = ST(s).find((x) => /예배 ?문의/.test(x.l)), crn = cr ? (/님$/.test(cr.n) ? cr.n : cr.n + "님") : "";
+      const tail = pick("wt", ["대상은 중·고등학생이라면 누구나예요.", "중·고등학생이라면 누구나 함께 예배할 수 있어요.", "중·고등학생이라면 누구든 환영해요."]) + (who ? "\n" + pick("wp", [`담당 교역자는 ${who}.`, `${eun(nm)} 청소년부를 맡아 이끌고 계세요.`]) : crn ? "\n" + pick("wq", [`예배 문의는 ${crn}께 해 주세요.`, `궁금한 점은 ${crn}께 물어보시면 돼요.`]) : "");
       return R(pick("wo", ["예배 안내드릴게요.", "예배는 이렇게 드려요.", "네, 알려드릴게요.", "예배 정보를 정리해 드릴게요."]) + "\n" + (w.length ? w.map(fmt).join("\n") : "예배 시간과 장소는 예배 안내에서 확인하실 수 있어요.") + "\n" + tail, { links: [["예배 안내", "index.html#times"]], chips: ["오시는 길", "교회 소개"] });
     }
     case "friend": return R(pick("fr", ["친구와 함께 오시는 것도 언제나 환영이에요.", "친구 데려오는 거 좋아요. 같이 오세요.", "친구와 같이 오면 더 든든하죠. 환영해요."]) + "\n중·고등학생이라면 누구나 함께 예배할 수 있어요.", { chips: ["예배 안내", "오시는 길"] });
@@ -371,8 +377,8 @@ export function reply(q, s = {}) {
       const n = rows(s.newcomer).map(([a, b]) => `• ${a}${b ? " – " + b : ""}`).join("\n");
       return R(pick("nc", ["처음이어도 괜찮아요. 중·고등학생이라면 누구나 오실 수 있어요.", "환영해요. 중·고등학생이라면 누구나 함께할 수 있어요.", "처음 오시는 걸 환영해요. 중·고등학생이라면 누구든 괜찮아요."]) + (n ? "\n" + n : ""), { links: [["처음 오셨나요?", "index.html#steps"]], chips: ["예배 안내", "오시는 길"] });
     }
-    case "mood": return R("분위기는 직접 오셔서 느껴 보시는 게 가장 좋아요. 처음이어도 편하게 와 보세요.", { chips: ["교회 소개", "예배 안내"] });
-    case "meal": return R("식사나 간식 안내는 사이트에 따로 없어요. 궁금하시면 문의해 주세요.", { links: contactLinks(s), chips: ["공지·행사"] });
+    case "mood": { const f = faqAnswer(text, s, 2); if (f) return R(f, { chips: [GO] }); } return R("분위기는 직접 오셔서 느껴 보시는 게 가장 좋아요. 처음이어도 편하게 와 보세요.", { chips: ["교회 소개", "예배 안내"] });
+    case "meal": { const f = faqAnswer(text, s, 2); if (f) return R(f, { chips: [GO] }); } return R("식사나 간식 안내는 사이트에 따로 없어요. 궁금하시면 문의해 주세요.", { links: contactLinks(s), chips: ["공지·행사"] });
     case "cost": return R(pick("cs", ["예배에 참석하는 데 필요한 비용은 없어요. 하나님께 전심으로 예배하는 마음이면 충분해요.", "예배는 비용 없이 누구나 드릴 수 있어요. 전심으로 하나님께 예배하는 마음이면 충분해요.", "참석에 필요한 비용은 따로 없어요. 하나님을 향한 예배의 마음이면 충분해요."]) + "\n" + pick("cs2", ["행사나 수련회는 참가비가 있을 수 있으니 공지사항에서 확인해 주세요.", "행사와 수련회 참가비는 공지사항에서 확인하실 수 있어요."]), { links: [["공지사항", "notice.html#notice"]], chips: ["공지·행사", "예배 안내"] });
     case "group": {
       const g = rows(s.newcomer).find((r) => /소그룹/.test(r.join(" ")));
@@ -465,14 +471,18 @@ const TILE_ICON = {
 const CSS = `
 .dhc-fab,.dhc-panel button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .dhc-fab{position:fixed;right:17px;bottom:82px;z-index:900;width:52px;height:52px;border-radius:50%;border:0;background:var(--accent,#ff5a1f);color:#fff;display:grid;place-items:center;cursor:pointer;
-  box-shadow:0 0 0 4px rgba(255,255,255,.22),0 8px 22px rgba(255,90,31,.36),0 2px 6px rgba(0,0,0,.18);transition:transform .25s ease,box-shadow .25s ease,background .2s}
+  box-shadow:0 0 0 4px rgba(255,255,255,.22),0 8px 22px rgba(255,90,31,.36),0 2px 6px rgba(0,0,0,.18);transition:transform .34s cubic-bezier(.2,1.3,.4,1),opacity .2s ease,box-shadow .25s ease,background .2s}
 .dhc-fab:hover{transform:translateY(-2px) scale(1.03);background:var(--accent-d,#e04508)}
 .dhc-fab svg{width:24px;height:24px}
 .dhc-panel{--fs:15px;--chip:13px;--chiph:30px;--tile:13px;--tileh:38px;--inp:15px;--ttl:15.5px;
-  position:fixed;right:20px;bottom:20px;z-index:1000;width:min(384px,calc(100vw - 28px));height:min(600px,calc(100dvh - 40px));display:flex;flex-direction:column;overflow:hidden;
+  position:fixed;right:20px;bottom:20px;z-index:1000;width:min(384px,calc(100vw - 28px));height:min(600px,calc(100vh - 40px));height:min(600px,calc(100dvh - 40px));display:flex;flex-direction:column;overflow:hidden;
   background:#fff;color:var(--ink,#121212);border:1px solid rgba(18,18,18,.08);border-radius:26px;box-shadow:0 32px 90px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.08);
-  opacity:0;visibility:hidden;pointer-events:none;transform:translateY(16px) scale(.97);transform-origin:100% 100%;transition:opacity .28s ease,transform .28s ease,visibility .28s}
-.dhc-panel.open{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+  opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(0,14px,0) scale(.5);transform-origin:calc(100% - 23px) calc(100% - 88px);will-change:transform,opacity;
+  transition:opacity .2s ease-in,transform .26s cubic-bezier(.5,0,.9,.4),visibility 0s linear .26s}
+.dhc-panel.open{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .26s ease-out,transform .5s cubic-bezier(.2,1.15,.3,1),visibility 0s}
+.dhc-head,.dhc-form,.dhc-note{opacity:0;transform:translateY(8px);transition:opacity .2s ease,transform .2s ease}
+.dhc-panel.open .dhc-head,.dhc-panel.open .dhc-form,.dhc-panel.open .dhc-note{opacity:1;transform:none;transition:opacity .34s ease .14s,transform .42s cubic-bezier(.2,.9,.3,1) .14s}
+.dhc-fab.hide{transform:scale(.4) rotate(70deg);opacity:0;pointer-events:none}
 .dhc-head{display:flex;align-items:center;gap:8px;padding:15px 12px 11px 18px}
 .dhc-ava{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent,#ff5a1f);color:#fff;display:grid;place-items:center;margin-right:2px}
 .dhc-ava svg{width:16px;height:16px}
@@ -511,82 +521,131 @@ const CSS = `
 .dhc-send{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--ink,#121212);color:#fff;cursor:pointer;display:grid;place-items:center;transition:.2s}
 .dhc-send:hover{background:var(--accent,#ff5a1f)}.dhc-send svg{width:16px;height:16px}
 .dhc-note{font-size:11px;color:#9a958a;text-align:center;padding:1px 14px 11px}
-.dhc-fx{position:fixed;inset:0;z-index:2000;pointer-events:none;transition:opacity .9s}
-.dhc-fx::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(40,18,10,.9),rgba(10,8,14,.92));opacity:0;animation:cbBack .7s ease forwards}
+.dhc-fx{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;pointer-events:none;opacity:1;transition:opacity 1.2s ease}
 .dhc-fx.out{opacity:0}
-.dhc-fx canvas{position:absolute;inset:0;width:100%;height:100%}
-.dhc-fx-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,rgba(255,255,255,.9),rgba(255,140,60,.5) 35%,transparent 70%);opacity:0}
-.dhc-fx-flash.go{animation:cbFlash .9s ease-out}
-.dhc-fx-sub{position:absolute;left:0;right:0;top:63%;text-align:center;color:#fff;font-weight:700;letter-spacing:.6em;font-size:clamp(11px,1.8vw,20px);opacity:0;animation:cbSub 5s ease both}
-.dhc-fx-note{position:absolute;left:0;right:0;bottom:7%;text-align:center;color:rgba(255,255,255,.7);font-size:12px;opacity:0;animation:cbSub 5s ease both}
-.dhc-fx-big{position:absolute;inset:0;display:none;place-content:center;text-align:center;color:#fff;font-weight:900;font-size:clamp(40px,11vw,120px)}
-@keyframes cbBack{to{opacity:1}}
-@keyframes cbFlash{0%{opacity:1}100%{opacity:0}}
-@keyframes cbSub{0%,25%{opacity:0;transform:translateY(8px)}38%,72%{opacity:.95;transform:none}85%,100%{opacity:0}}
+.dhc-fx-bg{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(6,4,12,0);transition:background 1.6s ease,backdrop-filter 1.6s ease,-webkit-backdrop-filter 1.6s ease}
+.dhc-fx.on .dhc-fx-bg{background:radial-gradient(circle at 50% 46%,rgba(46,20,12,.86),rgba(4,3,10,.96));-webkit-backdrop-filter:blur(9px) brightness(.55) saturate(1.2);backdrop-filter:blur(9px) brightness(.55) saturate(1.2)}
+.dhc-fx-rays{position:absolute;left:50%;top:46%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;background:repeating-conic-gradient(from 0deg,rgba(255,190,120,.17) 0 3deg,transparent 3deg 12deg);-webkit-mask-image:radial-gradient(circle,#000 0,transparent 52%);mask-image:radial-gradient(circle,#000 0,transparent 52%);opacity:0;transition:opacity 1.8s ease;animation:dhcRays 26s linear infinite}
+.dhc-fx.rays .dhc-fx-rays{opacity:1}
+.dhc-fx-stage,.dhc-fx-stage canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
+.dhc-fx-flash{position:absolute;top:0;right:0;bottom:0;left:0;background:radial-gradient(circle at 50% 46%,#fff,rgba(255,170,90,.75) 30%,transparent 70%);opacity:0}
+.dhc-fx-flash.go{animation:dhcFlash 1s ease-out}
+.dhc-fx-bar{position:absolute;left:0;right:0;height:0;background:#000;transition:height 1.1s cubic-bezier(.2,.8,.2,1)}
+.dhc-fx-bar.top{top:0}.dhc-fx-bar.bot{bottom:0}
+.dhc-fx.on .dhc-fx-bar{height:9vh}.dhc-fx.end .dhc-fx-bar{height:0}
+.dhc-fx-cap{position:absolute;left:0;right:0;bottom:calc(9vh + 22px);text-align:center;color:#fff;font-weight:600;letter-spacing:.14em;font-size:clamp(13px,2vw,20px);opacity:0;text-shadow:0 2px 18px rgba(0,0,0,.8)}
+.dhc-fx-cap.show{animation:dhcCap 2.6s ease both}
+.dhc-fx-skip{position:absolute;right:16px;top:calc(9vh + 12px);pointer-events:auto;cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.35);color:#fff;border-radius:999px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;line-height:1;opacity:0;animation:dhcCap 2s ease 1.2s both}
+.dhc-fx-big{position:absolute;top:0;right:0;bottom:0;left:0;display:none;place-content:center;text-align:center;color:#fff;font-weight:900;font-size:clamp(40px,11vw,120px)}
+@keyframes dhcFlash{0%{opacity:1}100%{opacity:0}}
+@keyframes dhcCap{0%{opacity:0;transform:translateY(10px)}18%,78%{opacity:.96;transform:none}100%{opacity:0}}
+@keyframes dhcRays{to{transform:rotate(360deg)}}
 @keyframes cbIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes cbDot{0%,80%,100%{transform:translateY(0);opacity:.3}40%{transform:translateY(-4px);opacity:.9}}
 body.dhc-open .totop{opacity:0!important;pointer-events:none!important}
 @media (max-width:520px){
   .dhc-panel{--fs:14.5px;--chip:12.5px;--chiph:30px;--tile:12.5px;--tileh:36px;--inp:16px;--ttl:15px;
-    left:8px;right:8px;bottom:auto;width:auto;border-radius:22px;
-    top:var(--dhc-top,calc(100dvh - 8px - min(80dvh,640px)));height:var(--dhc-h,min(80dvh,640px))}
+    left:8px;right:8px;bottom:auto;width:auto;border-radius:22px;transform-origin:calc(100% - 35px) calc(100% - 100px);
+    top:var(--dhc-top,calc(100vh - 8px - min(80vh,640px)));height:var(--dhc-h,min(80vh,640px))}
   html.dhc-lock,html.dhc-lock body{overflow:hidden}
 }
-@media (prefers-reduced-motion:reduce){.dhc-panel,.dhc-fab,.dhc-msg,.dhc-chips,.dhc-tiles,.dhc-verse{transition:none;animation:none}.dhc-typing i{animation:none}.dhc-fx-big{display:grid}.dhc-fx-sub,.dhc-fx-note{animation:none;opacity:.9}}
+@media (prefers-reduced-motion:reduce){.dhc-head,.dhc-form,.dhc-note{opacity:1;transform:none;transition:none}.dhc-panel,.dhc-fab,.dhc-msg,.dhc-chips,.dhc-tiles,.dhc-verse{transition:none;animation:none}.dhc-typing i{animation:none}.dhc-fx-big{display:grid}.dhc-fx-cap,.dhc-fx-skip{animation:none;opacity:.9}}
 `;
 
 // ---------- 이스터에그: smartdust ----------
-// 먼지가 모여 'smartdust' 글자가 되고, 마우스로 흩뿌릴 수 있고, 잠시 뒤 폭죽처럼 터져요.
+// 화면이 어두워지며 먼지가 소용돌이로 모여 빛나는 구슬이 되고, 터지면서 'smartdust' 글자가 만들어져요.
+// 글자는 마우스(손가락)로 흩뿌릴 수 있고, 긴장이 차오르다가 마지막에 불꽃놀이처럼 터져요. (건너뛰기 버튼 / Esc)
 function smartdust() {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const w = document.createElement("div"); w.className = "dhc-fx";
-  w.innerHTML = '<canvas></canvas><div class="dhc-fx-flash"></div><div class="dhc-fx-big">smartdust</div><div class="dhc-fx-sub">DAEHEUNG YOUTH</div><div class="dhc-fx-note">마우스(손가락)로 먼지를 흩어 보세요</div>';
+  w.innerHTML = '<div class="dhc-fx-bg"></div><div class="dhc-fx-rays"></div><div class="dhc-fx-stage"><canvas></canvas></div><div class="dhc-fx-flash"></div><div class="dhc-fx-bar top"></div><div class="dhc-fx-bar bot"></div><div class="dhc-fx-big">smartdust</div><div class="dhc-fx-cap"></div><button type="button" class="dhc-fx-skip">건너뛰기</button>';
   document.body.append(w);
-  if (calm) { setTimeout(() => w.classList.add("out"), 2200); setTimeout(() => w.remove(), 3200); return; }
-  const cv = w.querySelector("canvas"), ctx = cv.getContext("2d"), flash = w.querySelector(".dhc-fx-flash");
-  const dpr = Math.min(2, devicePixelRatio || 1), W = (cv.width = innerWidth * dpr), H = (cv.height = innerHeight * dpr);
+  requestAnimationFrame(() => w.classList.add("on"));
+  if (calm) { w.querySelector(".dhc-fx-big").style.display = "grid"; setTimeout(() => w.classList.add("out"), 2400); setTimeout(() => w.remove(), 3700); return; }
+  const stage = w.querySelector(".dhc-fx-stage"), cv = w.querySelector("canvas"), ctx = cv.getContext("2d"), flash = w.querySelector(".dhc-fx-flash"), cap = w.querySelector(".dhc-fx-cap");
+  const dpr = Math.min(2, devicePixelRatio || 1), W = (cv.width = innerWidth * dpr), H = (cv.height = innerHeight * dpr), CX = W / 2, CY = H * 0.46;
+  const clamp = (x) => Math.min(1, Math.max(0, x)), ease = (x) => 1 - Math.pow(1 - x, 3);
   const off = document.createElement("canvas"); off.width = W; off.height = H; const o = off.getContext("2d");
   let fs = Math.min(W * 0.22, H * 0.36); const fam = '"Pretendard","Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif';
   o.textAlign = "center"; o.textBaseline = "middle";
   do { o.font = `900 ${fs}px ${fam}`; fs *= 0.94; } while (o.measureText("smartdust").width > W * 0.86);
-  o.fillStyle = "#000"; o.fillText("smartdust", W / 2, H * 0.46);
+  o.fillStyle = "#000"; o.fillText("smartdust", CX, CY);
   const img = o.getImageData(0, 0, W, H).data; let step = Math.max(4, Math.round(fs / 34)), T = [];
-  for (;;) { T = []; for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) if (img[(y * W + x) * 4 + 3] > 128) T.push([x, y]); if (T.length <= 3200) break; step++; }
-  const hue = (x) => `hsl(${(20 + (x / W) * 330) % 360} 95% 62%)`;
-  const P = T.map(([tx, ty]) => { const a = Math.random() * 6.283, d = Math.max(W, H) * (0.55 + Math.random() * 0.5); return { x: W / 2 + Math.cos(a) * d, y: H / 2 + Math.sin(a) * d, tx, ty, vx: 0, vy: 0, r: (1.2 + Math.random() * 1.6) * dpr, c: hue(tx), t: 0, life: 9999, mode: 0, d: Math.random() * 40 }; });
-  const spark = (x, y, r) => { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = (Math.PI / 4) * i, rr = i % 2 ? r * 0.28 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); };
+  for (;;) { T = []; for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) if (img[(y * W + x) * 4 + 3] > 128) T.push([x, y]); if (T.length <= 2600) break; step++; }
+  const TG = 1.6, TF = 2.9, TT = 5.4, TB = 6.5, TEND = 10.6;                 // 모임, 완성, 긴장, 폭발, 끝(초)
+  const P = T.map(([tx, ty], i) => ({ tx, ty, i, a0: Math.random() * 6.283, R0: Math.max(W, H) * (0.5 + Math.random() * 0.6), sp: (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random()), r: (1.1 + Math.random() * 1.5) * dpr, hue: (20 + (tx / W) * 330) % 360, dl: (tx / W) * 0.85 + Math.random() * 0.15, x: CX, y: CY, sx: CX, sy: CY, ox: 0, oy: 0 }));
+  const F = [], rings = [], PAL = ["#ff5a1f", "#ffd166", "#ffffff", "#ff8fab", "#c7b8ff", "#7ee0b5", "#8ecbff"];
   const mouse = { x: -9999, y: -9999 };
-  const mv = (e) => { const t = e.touches ? e.touches[0] : e; mouse.x = t.clientX * dpr; mouse.y = t.clientY * dpr; };
+  const mv = (e) => { const p = e.touches ? e.touches[0] : e; mouse.x = p.clientX * dpr; mouse.y = p.clientY * dpr; };
   addEventListener("pointermove", mv); addEventListener("touchmove", mv, { passive: true });
-  let alive = true, f = 0, burst = false;
-  const end = () => { if (!alive) return; alive = false; removeEventListener("pointermove", mv); removeEventListener("touchmove", mv); removeEventListener("keydown", esc); w.classList.add("out"); setTimeout(() => w.remove(), 900); };
+  let alive = true, imploded = false, exploded = false, shake = 0, capAt = 0;
+  const setCap = (s) => { cap.textContent = s; cap.classList.remove("show"); void cap.offsetWidth; cap.classList.add("show"); };
+  const end = () => { if (!alive) return; alive = false; removeEventListener("pointermove", mv); removeEventListener("touchmove", mv); removeEventListener("keydown", esc); w.classList.add("end", "out"); setTimeout(() => w.remove(), 1300); };
   const esc = (e) => { if (e.key === "Escape") end(); }; addEventListener("keydown", esc);
-  const cols = ["#ff5a1f", "#ffd166", "#ffffff", "#ff8fab", "#c7b8ff", "#7ee0b5", "#8ecbff"];
-  (function tick() {
+  w.querySelector(".dhc-fx-skip").onclick = end;
+  const kick = (n) => { flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go"); shake = n; };
+  const burst = (x, y, n, sp, hue) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = (0.35 + Math.random() * 0.65) * sp * dpr; F.push({ k: 2, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: (1.2 + Math.random() * 2.2) * dpr, c: `hsl(${hue + Math.random() * 40} 100% ${60 + Math.random() * 25}%)`, age: 0, life: 1.4 + Math.random() * 1.1, g: 0.05, d: 0.975 }); } };
+  const spark = (x, y, r) => { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = (Math.PI / 4) * i, rr = i % 2 ? r * 0.26 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); };
+  const works = [TB + 0.35, TB + 0.8, TB + 1.15, TB + 1.6, TB + 2.05]; let wi = 0;
+  const t0 = performance.now(); let last = t0;
+  function frame(now) {
     if (!alive) return;
-    f++; ctx.clearRect(0, 0, W, H);
-    if (f === 250 && !burst) {
-      burst = true; flash.classList.add("go");
-      for (const p of P) { const a = Math.atan2(p.y - H / 2, p.x - W / 2) + (Math.random() - 0.5) * 0.9, v = (5 + Math.random() * 18) * dpr; p.mode = 2; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v; p.life = 120 + Math.random() * 90; p.t = 0; p.c = cols[(Math.random() * cols.length) | 0]; p.star = Math.random() < 0.35; p.r *= 1.6; }
-      for (let i = 0; i < 260; i++) { const a = Math.random() * 6.283, v = (3 + Math.random() * 16) * dpr; P.push({ x: W / 2, y: H * 0.46, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4 * dpr, r: (2 + Math.random() * 4) * dpr, c: cols[i % cols.length], t: 0, life: 150 + Math.random() * 100, mode: 2, star: Math.random() < 0.5 }); }
+    const t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now; const k = dt * 60;
+    ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = `rgba(0,0,0,${t < TB ? 0.34 : 0.17})`; ctx.fillRect(0, 0, W, H);   // 잔상(트레일)
+    ctx.globalCompositeOperation = "lighter";
+    if (capAt === 0 && t > 0.35) { capAt = 1; setCap("먼지가 모이기 시작한다"); }
+    if (capAt === 1 && t > TF + 0.1) { capAt = 2; setCap("작은 먼지도 모이면 별이 된다"); }
+    if (capAt === 2 && t > TB + 0.9) { capAt = 3; setCap("찾아줘서 고마워요"); }
+    if (t > TF && !w.classList.contains("rays")) w.classList.add("rays");
+    if (t < TG) {                                                           // 1막: 소용돌이 + 빛나는 구슬
+      const q = clamp(t / TG), rr = (12 + 74 * ease(q)) * dpr * (1 + 0.07 * Math.sin(t * 16));
+      const g = ctx.createRadialGradient(CX, CY, 0, CX, CY, rr * 2.6); g.addColorStop(0, "rgba(255,248,225,.95)"); g.addColorStop(0.25, "rgba(255,175,95,.55)"); g.addColorStop(1, "rgba(255,90,31,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(CX, CY, rr * 2.6, 0, 6.283); ctx.fill();
+      for (const p of P) { const rad = p.R0 * (1 - ease(q)) + (10 + (p.i % 40)) * dpr * q, ang = p.a0 + p.sp * q * 6; p.x = CX + Math.cos(ang) * rad; p.y = CY + Math.sin(ang) * rad * 0.82; ctx.fillStyle = `hsl(${28 + (p.i % 30)} 100% ${60 + q * 25}%)`; ctx.globalAlpha = 0.25 + q * 0.7; ctx.fillRect(p.x, p.y, p.r * 1.5, p.r * 1.5); }
+      ctx.globalAlpha = 1; shake = q > 0.8 ? (q - 0.8) * 30 : 0;
     }
-    if (burst && f % 3 === 0 && f < 360) for (let i = 0; i < 8; i++) P.push({ x: Math.random() * W, y: -10 * dpr, vx: (Math.random() - 0.5) * 2 * dpr, vy: (1 + Math.random() * 3) * dpr, r: (1 + Math.random() * 3) * dpr, c: cols[(Math.random() * cols.length) | 0], t: 0, life: 260, mode: 2, star: Math.random() < 0.5 });
-    for (const p of P) {
-      if (p.mode === 0) {
-        if (f > p.d) { p.vx += (p.tx - p.x) * 0.012; p.vy += (p.ty - p.y) * 0.012; p.vx *= 0.9; p.vy *= 0.9; }
-        const dx = p.x - mouse.x, dy = p.y - mouse.y, dd = dx * dx + dy * dy, R = 90 * dpr;
-        if (dd < R * R && f > 60) { const k = (1 - Math.sqrt(dd) / R) * 5 * dpr, L = Math.sqrt(dd) || 1; p.vx += (dx / L) * k; p.vy += (dy / L) * k; }
-        p.x += p.vx; p.y += p.vy;
-        ctx.globalAlpha = Math.min(1, f / 40); ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.r * 1.6, p.r * 1.6);
-      } else {
-        p.t++; p.vx *= 0.985; p.vy = p.vy * 0.985 + 0.12 * dpr; p.x += p.vx; p.y += p.vy;
-        ctx.globalAlpha = Math.max(0, 1 - p.t / p.life); ctx.fillStyle = p.c;
-        if (p.star) spark(p.x, p.y, p.r * 2); else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); }
+    if (t >= TG && !imploded) { imploded = true; kick(18); rings.push({ r: 0, max: Math.max(W, H) * 0.75, sp: 26 * dpr, a: 1, w: 7 * dpr, c: "255,210,150" }); for (const p of P) { p.sx = p.x; p.sy = p.y; } }   // 구슬이 터지며 글자로
+    if (t >= TG && !exploded) {                                             // 2~4막: 글자 완성 · 반짝임 · 긴장
+      const sweep = (((t - TF) * 0.55) % 1.5 - 0.25) * W, tens = clamp((t - TT) / (TB - TT));
+      for (const p of P) {
+        const q = clamp((t - TG - p.dl) / 1.15), e = ease(q); let x = p.sx + (p.tx - p.sx) * e, y = p.sy + (p.ty - p.sy) * e;
+        const dx = p.tx - p.sx, dy = p.ty - p.sy, L = Math.hypot(dx, dy) || 1, arc = Math.sin(e * Math.PI) * 120 * dpr * (p.sp > 0 ? 1 : -1);
+        x += (-dy / L) * arc; y += (dx / L) * arc;
+        if (q >= 1) { x += Math.sin(t * 2 + p.i) * 0.7 * dpr; y += Math.cos(t * 2.3 + p.i) * 0.7 * dpr; }
+        const mx = x - mouse.x, my = y - mouse.y, dd = mx * mx + my * my, R = 95 * dpr;
+        if (q >= 1 && dd < R * R) { const kk = (1 - Math.sqrt(dd) / R) * 9 * dpr, LL = Math.sqrt(dd) || 1; p.ox += (mx / LL) * kk; p.oy += (my / LL) * kk; }
+        p.ox *= 0.9; p.oy *= 0.9;
+        if (tens > 0) { x += (Math.random() - 0.5) * tens * 7 * dpr; y += (Math.random() - 0.5) * tens * 7 * dpr; }
+        p.x = x + p.ox; p.y = y + p.oy;
+        const shine = q >= 1 && Math.abs(p.tx - sweep) < W * 0.05;
+        ctx.globalAlpha = Math.min(1, q * 1.6 + 0.15); ctx.fillStyle = shine ? "#fff" : `hsl(${p.hue} 95% ${62 + tens * 26}%)`;
+        const s = p.r * (shine ? 2.2 : 1.6) * (1 + tens * 0.5); ctx.fillRect(p.x, p.y, s, s);
       }
+      ctx.globalAlpha = 1;
+      if (t > TF) { const gl = ctx.createRadialGradient(CX, CY, 0, CX, CY, W * 0.5), pulse = 0.08 + 0.06 * Math.sin(t * (4 + tens * 14)) + tens * 0.12; gl.addColorStop(0, `rgba(255,170,90,${pulse})`); gl.addColorStop(1, "rgba(255,90,31,0)"); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H); }
+      if (mouse.x > 0) { const g2 = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 80 * dpr); g2.addColorStop(0, "rgba(255,220,170,.22)"); g2.addColorStop(1, "rgba(255,160,80,0)"); ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(mouse.x, mouse.y, 80 * dpr, 0, 6.283); ctx.fill(); }
+      if (t > TT) shake = Math.max(shake, tens * 9);
+    }
+    if (t >= TB && !exploded) {                                             // 5막: 대폭발
+      exploded = true; kick(46);
+      for (let i = 0; i < 3; i++) setTimeout(() => rings.push({ r: 0, max: Math.max(W, H) * 0.9, sp: (22 + i * 8) * dpr, a: 1, w: (9 - i * 2) * dpr, c: ["255,230,190", "255,160,90", "190,170,255"][i] }), i * 160);
+      for (const p of P) { const a = Math.atan2(p.y - CY, p.x - CX) + (Math.random() - 0.5) * 0.8, v = (5 + Math.random() * 26) * dpr * 0.55; F.push({ k: 2, x: p.x, y: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: p.r * 1.7, c: PAL[(Math.random() * PAL.length) | 0], age: 0, life: 1.8 + Math.random() * 1.5, g: 0.05, d: 0.982, star: Math.random() < 0.35 }); }
+      for (let i = 0; i < 240; i++) F.push({ k: 3, x: Math.random() * W, y: -Math.random() * H * 0.5, vx: (Math.random() - 0.5) * 3 * dpr, vy: (1.5 + Math.random() * 4) * dpr, w: (4 + Math.random() * 6) * dpr, h: (7 + Math.random() * 9) * dpr, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, c: PAL[(Math.random() * PAL.length) | 0], age: 0, life: 4 + Math.random() * 2 });
+      P.length = 0;
+    }
+    if (exploded && wi < works.length && t >= works[wi]) { wi++; burst(W * (0.15 + Math.random() * 0.7), H * (0.14 + Math.random() * 0.34), 90, 12, Math.random() * 360); kick(10); }   // 불꽃놀이
+    for (let i = rings.length - 1; i >= 0; i--) { const rg = rings[i]; rg.r += rg.sp; rg.a = 1 - rg.r / rg.max; if (rg.a <= 0) { rings.splice(i, 1); continue; } ctx.strokeStyle = `rgba(${rg.c},${rg.a * 0.85})`; ctx.lineWidth = rg.w * rg.a + 1; ctx.beginPath(); ctx.arc(CX, CY, rg.r, 0, 6.283); ctx.stroke(); }
+    for (let i = F.length - 1; i >= 0; i--) {
+      const f = F[i]; f.age += dt; if (f.age > f.life || f.y > H + 40 * dpr) { F.splice(i, 1); continue; }
+      const a = 1 - f.age / f.life;
+      if (f.k === 2) { f.vx *= Math.pow(f.d, k); f.vy = f.vy * Math.pow(f.d, k) + f.g * dpr * k; f.x += f.vx * k; f.y += f.vy * k; ctx.globalAlpha = a; ctx.fillStyle = f.c; if (f.star) spark(f.x, f.y, f.r * 2); else { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill(); } }
+      else { f.vy += 0.02 * dpr * k; f.x += f.vx * k + Math.sin(f.age * 3 + f.rot) * 0.8 * dpr; f.y += f.vy * k; f.rot += f.vr * k; ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.5); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.fillStyle = f.c; ctx.fillRect(-f.w / 2, -f.h / 2, f.w, f.h * Math.abs(Math.cos(f.rot * 2)) + 1); ctx.restore(); }
     }
     ctx.globalAlpha = 1;
-    if (f < 470) requestAnimationFrame(tick); else end();
-  })();
+    if (shake > 0.4) { stage.style.transform = `translate(${(Math.random() - 0.5) * shake}px,${(Math.random() - 0.5) * shake}px)`; shake *= Math.pow(0.9, k); } else if (stage.style.transform) stage.style.transform = "";
+    if (t < TEND) requestAnimationFrame(frame); else end();
+  }
+  requestAnimationFrame(frame);
 }
 
 export async function initChatbot() {
@@ -603,7 +662,7 @@ export async function initChatbot() {
   const ava = icon("dhc-ava", ICON.chat, "", "div"); const ttl = el("div", "dhc-ttl", BOT_NAME);
   const homeBtn = icon("dhc-hb", ICON.home, "처음으로"); const close = icon("dhc-hb", ICON.x, "닫기");
   const head = el("div", "dhc-head"); head.append(ava, ttl, homeBtn, close);
-  const body = el("div", "dhc-body");
+  const body = el("div", "dhc-body"); body.setAttribute("role", "log"); body.setAttribute("aria-live", "polite");
   const form = el("form", "dhc-form"); const input = el("input"); input.placeholder = "질문을 입력하세요"; input.maxLength = 100;
   input.setAttribute("aria-label", "질문 입력"); input.setAttribute("enterkeyhint", "send"); input.setAttribute("autocomplete", "off"); input.setAttribute("autocapitalize", "off"); input.setAttribute("autocorrect", "off"); input.spellcheck = false;
   const send = icon("dhc-send", ICON.send, "보내기"); send.type = "submit"; form.append(input, send);
@@ -655,8 +714,8 @@ export async function initChatbot() {
     body.append(el("div", "dhc-msg me", q)); scroll();
     const typing = el("div", "dhc-msg bot dhc-typing"); typing.innerHTML = "<i></i><i></i><i></i>"; body.append(typing); scroll();
     try {
-      site = site || await getSite();
-      const r = reply(q, site);
+      try { site = site || await getSite(); } catch (e) { site = site || (window.DH && window.DH.CONTENT) || {}; }
+      let r; try { r = reply(q, site); } catch (e) { console.warn("chatbot", e); r = { text: "잠시 문제가 생겼어요. 다시 한 번 물어봐 주세요.", chips: [GO] }; }
       if (r.closeNow) { shut(); return; }                          // 무례한 말에는 바로 종료
       await wait(380 + Math.random() * 380);
       typing.remove(); if (g !== gen) return;
@@ -677,17 +736,17 @@ export async function initChatbot() {
     if (g !== gen) return; tiles(); busy = false;
   }
   const open = () => {
-    panel.classList.add("open"); document.body.classList.add("dhc-open"); fab.style.display = "none";
+    panel.classList.add("open"); document.body.classList.add("dhc-open"); fab.classList.add("hide");
     if (mobileQ.matches) document.documentElement.classList.add("dhc-lock");
-    fit(); greet(); if (!coarse) setTimeout(() => input.focus(), 120);   // 휴대폰은 키보드가 바로 올라오지 않게
+    fit(); const g0 = gen; setTimeout(() => { if (g0 === gen) greet(); }, 220); if (!coarse) setTimeout(() => input.focus(), 360);   // 휴대폰은 키보드가 바로 올라오지 않게
   };
   function shut() {
     gen++; busy = false; panel.classList.remove("open"); document.body.classList.remove("dhc-open"); document.documentElement.classList.remove("dhc-lock");
-    fab.style.display = ""; input.blur(); fab.focus({ preventScroll: true });
-    setTimeout(() => { if (!panel.classList.contains("open")) { body.replaceChildren(); input.value = ""; } }, 300);       // 닫으면 대화 초기화
+    quiz = null; fab.classList.remove("hide"); input.blur(); fab.focus({ preventScroll: true });
+    setTimeout(() => { if (!panel.classList.contains("open")) { body.replaceChildren(); input.value = ""; } }, 420);       // 닫으면 대화 초기화
   }
-  function home() { gen++; busy = false; body.replaceChildren(); input.value = ""; greet(); }                          // 처음으로
+  function home() { quiz = null; gen++; busy = false; body.replaceChildren(); input.value = ""; greet(); }                          // 처음으로
   fab.onclick = open; close.onclick = shut; homeBtn.onclick = home;
-  panel.addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && panel.classList.contains("open") && !document.querySelector(".dhc-fx")) shut(); });
   form.onsubmit = (e) => { e.preventDefault(); const q = input.value.trim(); if (q && !busy) { input.value = ""; ask(q); } };
 }
