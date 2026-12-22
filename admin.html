@@ -77,6 +77,7 @@
             <div class="field"><label id="l-title">제목</label><input type="text" id="post-title" maxlength="80"></div>
             <div class="field" id="row-date" hidden><label id="l-date">행사 날짜</label><input type="date" id="post-date"></div>
             <div class="field" id="row-preacher" hidden><label>설교자</label><input type="text" id="post-preacher" maxlength="30" placeholder="예) 권신재 목사"></div>
+            <div class="field" id="row-scripture" hidden><label>본문 말씀</label><input type="text" id="post-scripture" maxlength="40" placeholder="예) 요한복음 3:16-21"></div>
             <div class="field" id="row-cat" hidden><label>카테고리</label><input type="text" id="post-cat" maxlength="20" list="cat-list" placeholder="예) 수련회, 예배, 행사"><datalist id="cat-list"></datalist></div>
             <div class="field" id="row-content"><label>내용</label><textarea id="post-content" maxlength="5000"></textarea></div>
             <div class="field" id="row-url"><label id="l-url">링크 (선택)</label><input type="url" id="post-url" placeholder="https://"></div>
@@ -146,6 +147,7 @@
       // ============ 사이트 내용 수정 (대표사진·소개·링크) ============
       const FIELD = {
         slogan: { label: "메인 슬로건" },
+        ticker: { label: "대문 아래 흐르는 문구 (한 줄에 하나)", type: "textarea" },
         subtitle: { label: "슬로건 아래 설명" },
         verse: { label: "이번 주 말씀", type: "textarea" },
         verseRef: { label: "말씀 출처" },
@@ -172,11 +174,27 @@
         phone: { label: "전화번호" },
         email: { label: "이메일" }
       };
+      const IMGS = [["heroImage", "메인 대표 사진"], ["loginImage", "로그인·회원가입 배경"], ["banner_about", "교회소개 배너"], ["banner_sermon", "설교 배너"], ["banner_notice", "공지사항 배너"], ["banner_community", "커뮤니티 배너"]];
       const PANELS = {
-        "p-main": { keys: ["slogan", "subtitle", "verse", "verseRef"], imgs: [["heroImage", "메인 대표 사진"], ["loginImage", "로그인·회원가입 배경 사진"], ["banner_about", "교회소개 위 배너 사진"], ["banner_sermon", "설교 위 배너 사진"], ["banner_notice", "공지사항 위 배너 사진"], ["banner_community", "커뮤니티 위 배너 사진"]] },
-        "p-intro": { keys: ["intro", "mission", "vision", "worship", "values", "activities", "history", "faq", "newcomer", "leaders", "staff"], imgs: [] },
-        "p-links": { keys: ["introVideo", "youtube", "playlist", "kakao", "instagram", "churchUrl", "address", "mapQuery", "transport", "phone", "email"], imgs: [] }
+        "p-main": { groups: [
+          { t: "대표 사진", imgs: true, open: true },
+          { t: "메인 문구", keys: ["slogan", "subtitle", "ticker", "verse", "verseRef"], open: true }] },
+        "p-intro": { groups: [
+          { t: "교회 소개 · 사명 · 비전", keys: ["intro", "mission", "vision"], open: true },
+          { t: "예배 안내", keys: ["worship"] },
+          { t: "핵심 가치", keys: ["values"] },
+          { t: "우리가 하는 일", keys: ["activities"] },
+          { t: "처음 오셨나요? · 자주 묻는 질문", keys: ["newcomer", "faq"] },
+          { t: "걸어온 길", keys: ["history"] },
+          { t: "섬기는 사람들 · 학생 임원", keys: ["staff", "leaders"] }] },
+        "p-links": { groups: [
+          { t: "영상 · SNS", keys: ["introVideo", "youtube", "playlist", "kakao", "instagram", "churchUrl"], open: true },
+          { t: "오시는 길", keys: ["address", "mapQuery", "transport"] },
+          { t: "연락처", keys: ["phone", "email"] }] }
       };
+      for (const cfg of Object.values(PANELS)) { cfg.keys = cfg.groups.flatMap((g) => g.keys || []); cfg.imgs = cfg.groups.some((g) => g.imgs) ? IMGS : []; }
+      const LCOLS = { worship: "1fr 1.2fr 1fr", values: "1fr 2.6fr", activities: "1fr 2fr 1fr", faq: "1.2fr 2.6fr", newcomer: "1fr 2.2fr", staff: "1fr 1fr", leaders: "1fr 1fr", transport: "0.7fr 3fr", history: "0.5fr 3fr" };
+      const autosize = (t) => { t.style.height = "auto"; if (t.scrollHeight) t.style.height = t.scrollHeight + 2 + "px"; };
       // 글자 꾸미기 도구: 선택한 글자를 **굵게** / ==형광펜== 으로 바꿔요
       function attachFmt(ta) {
         if (!ta || ta.dataset.fmt) return; ta.dataset.fmt = "1";
@@ -207,9 +225,10 @@
       // 목록 편집기 (예배, 임원, 섬기는 사람 등)
       function initList(k, text) {
         const box = $("l-" + k), cols = FIELD[k].list;
-        const rowHTML = (r) => `<div class="le-row" style="--n:${cols.length}">${cols.map((c, i) => (i === 1 && cols.length === 2 && ["values", "faq"].includes(k)) || (i === 1 && k === "activities") ? `<textarea rows="2" placeholder="${c}" aria-label="${c}">${esc(r[i] || "")}</textarea>` : `<input type="text" placeholder="${c}" aria-label="${c}" value="${esc(r[i] || "")}">`).join("")}<button type="button" class="btn sm danger" data-rm>삭제</button></div>`;
+        const rowHTML = (r) => `<div class="le-row" style="grid-template-columns:${LCOLS[k] || "1fr 1fr"} auto">${cols.map((c, i) => (i === 1 && cols.length === 2 && ["values", "faq"].includes(k)) || (i === 1 && k === "activities") ? `<textarea rows="1" class="auto" placeholder="${c}" aria-label="${c}">${esc(r[i] || "")}</textarea>` : `<input type="text" placeholder="${c}" aria-label="${c}" value="${esc(r[i] || "")}">`).join("")}<button type="button" class="chip-btn danger" data-rm>삭제</button></div>`;
         const rows = parseRows(text);
         box.innerHTML = `<div class="le-rows">${(rows.length ? rows : [[]]).map(rowHTML).join("")}</div><button type="button" class="btn sm" data-add>+ 항목 추가</button>`;
+        box.addEventListener("input", (e) => { if (e.target.matches("textarea.auto")) autosize(e.target); });
         box.onclick = async (e) => {
           if (e.target.matches("[data-add]")) box.querySelector(".le-rows").insertAdjacentHTML("beforeend", rowHTML([]));
           if (e.target.matches("[data-rm]")) {
@@ -232,8 +251,9 @@
         const imgSrc = {};
         for (const k of ["heroImage", "loginImage", "banner_about", "banner_sermon", "banner_notice", "banner_community"]) imgSrc[k] = safeImg(await getSiteImage(k));
         for (const [pid, cfg] of Object.entries(PANELS)) {
-          $(pid).innerHTML = `<form class="admin-form" data-panel="${pid}">${cfg.imgs.length ? `<div class="imgs">${cfg.imgs.map(imgHTML).join("")}</div>` : ""}${cfg.keys.map(fieldHTML).join("")}<div class="savebar"><button class="btn solid" type="submit">저장하기</button><p class="msg"></p></div></form>`;
-          cfg.keys.forEach((k) => { if (FIELD[k].list) initList(k, site[k]); else { $("f-" + k).value = site[k] ?? ""; if ($("f-" + k).tagName === "TEXTAREA") attachFmt($("f-" + k)); } });
+          $(pid).innerHTML = `<form class="admin-form" data-panel="${pid}">${cfg.groups.map((g) => `<details class="grp"${g.open ? " open" : ""}><summary>${g.t}</summary><div class="grp-body">${g.imgs ? `<div class="imgs">${IMGS.map(imgHTML).join("")}</div>` : ""}${(g.keys || []).map(fieldHTML).join("")}</div></details>`).join("")}<div class="savebar"><button class="btn solid" type="submit">저장하기</button><p class="msg"></p></div></form>`;
+          $(pid).querySelectorAll("details.grp").forEach((d) => d.addEventListener("toggle", () => d.open && d.querySelectorAll("textarea.auto").forEach(autosize)));
+          cfg.keys.forEach((k) => { if (FIELD[k].list) initList(k, site[k]); else { $("f-" + k).value = k === "ticker" ? String(site[k] ?? "").replace(/\\n/g, "\n") : (site[k] ?? ""); if ($("f-" + k).tagName === "TEXTAREA" && k !== "ticker") attachFmt($("f-" + k)); } });
           cfg.imgs.forEach(([k]) => {
             showImg(k, imgSrc[k]);
             $("if-" + k).onchange = async (e) => {
@@ -286,7 +306,7 @@
         $("row-date").hidden = !t.date || !!t.manage;
         $("row-pin").hidden = !t.pin || !!t.manage;
         $("l-date").textContent = sel.value === "sermon" ? "설교 날짜" : "행사 날짜";
-        $("row-preacher").hidden = !t.preacher;
+        $("row-preacher").hidden = !t.preacher; $("row-scripture").hidden = !t.preacher;
         $("row-cat").hidden = !t.gallery;
         $("l-url").textContent = t.url || "링크";
         $("l-title").textContent = t.gallery ? "사진 설명 (선택)" : "제목";
@@ -326,7 +346,7 @@
           const p = list.find((x) => x.id === b.dataset.edit);
           editing = { id: p.id };
           $("post-title").value = p.title || ""; $("post-content").value = p.content || "";
-          $("post-url").value = p.url || ""; $("post-date").value = (type === "sermon" ? p.sermonDate : p.eventDate) || ""; $("post-preacher").value = p.preacher || ""; $("post-pin").checked = !!p.pinned;
+          $("post-url").value = p.url || ""; $("post-date").value = (type === "sermon" ? p.sermonDate : p.eventDate) || ""; $("post-preacher").value = p.preacher || ""; $("post-scripture").value = p.scripture || ""; $("post-pin").checked = !!p.pinned;
           $("post-submit").textContent = "수정 저장"; $("post-cancel").hidden = false;
           $("post-title").scrollIntoView({ behavior: "smooth", block: "center" });
         }));
@@ -347,7 +367,7 @@
             if (t.needUrl && !/(youtu\.be\/|youtube\.com\/)/.test(url)) throw new Error("유튜브 영상 주소를 넣어 주세요.");
             if (url && !/^https?:\/\//i.test(url)) throw new Error("링크는 https:// 로 시작해야 합니다.");
             const fields = { title, content, url, pinned: !!t.pin && $("post-pin").checked, eventDate: t.date && type !== "sermon" ? $("post-date").value : "" };
-            if (type === "sermon") { fields.sermonDate = $("post-date").value; fields.preacher = $("post-preacher").value.trim(); }
+            if (type === "sermon") { fields.sermonDate = $("post-date").value; fields.preacher = $("post-preacher").value.trim(); fields.scripture = $("post-scripture").value.trim(); }
             const image = files[0] ? await fileToDataURL(files[0], 1000, 0.75) : null;
             if (editing) await updatePost(editing.id, image ? { ...fields, image } : fields);
             else await addPost(type, { ...fields, image: image || "" });

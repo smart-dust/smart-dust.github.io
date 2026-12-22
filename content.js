@@ -49,7 +49,7 @@ export const CONTENT = {
 
   // ---------- 영상 / 링크 ----------
   // 메인 화면 주황 띠에 흘러가는 문구 (한 줄에 하나)
-  ticker: "처음 와도 괜찮아\n함께 예배해요\n친구가 되는 곳\n말씀 안에서 자라요\n주일 오전 11시, 교육선교관 2층\n금요일 저녁 7:30 금요 모임",
+  ticker: "있는 모습 그대로 환영해요\n오늘도 함께 예배해요\n서로의 이야기에 귀 기울이는 우리\n말씀 안에서 조금씩 자라가요\n처음 온 친구도 어색하지 않게\n쉼표 같은 금요일 저녁",
 
   introVideo: "https://youtu.be/nD5G_htVfOY",   // 교회 소개 페이지에 나오는 홍보 영상
   youtube: "https://www.youtube.com/channel/UCvuhpBUtVLzxeHGDqq0OkhA",      // 유튜브 채널 주소

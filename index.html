@@ -78,12 +78,21 @@
         <div id="location"></div>
       </div>
     </section>
+
+    <section class="cta-sec">
+      <div class="wrap">
+        <div class="cta rv">
+          <div><h2>처음이어도, 혼자여도 괜찮아요</h2><p>편하게 물어보고, 편하게 찾아오세요. 기다리고 있을게요.</p></div>
+          <div class="actions" id="cta-btns"></div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <div id="site-footer"></div>
 
   <script type="module">
-    import { mountLayout, getSite, getSiteImage, ready, esc, rich, safeImg, safeUrl, hlTitle, ytId, parseRows, renderTimes, renderValues, renderCompact, renderGallery, sermonMeta, sortSermons, renderLocation, getPosts, fmtDate } from "./app.js";
+    import { mountLayout, getSite, getSiteImage, ready, esc, rich, safeImg, safeUrl, hlTitle, ytId, parseRows, renderTimes, renderValues, renderCompact, renderGallery, sermonChips, sortSermons, renderLocation, getPosts, fmtDate } from "./app.js";
     mountLayout("home");
     const $ = (id) => document.getElementById(id);
     const site = await getSite();
@@ -120,10 +129,16 @@
       if (!p) { f.innerHTML = `<p class="mute">아직 올라온 설교 영상이 없습니다.</p>`; return; }
       const id = ytId(p.url);
       f.innerHTML = `${id ? `<div class="embed"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy" title="${esc(p.title)}"></iframe></div>` : "<div></div>"}
-        <div><h3>${p.sample ? '<span class="sample">예시</span> ' : ""}${esc(p.title)}</h3><p class="d">${sermonMeta(p)}</p>
+        <div class="sm-info"><h3>${p.sample ? '<span class="sample">예시</span> ' : ""}${esc(p.title)}</h3>${sermonChips(p)}
         <div class="actions"><a class="btn solid" href="sermon.html">설교 더 보기</a>${safeUrl(site.youtube) ? `<a class="btn" target="_blank" rel="noopener" href="${esc(safeUrl(site.youtube))}">유튜브 채널</a>` : ""}</div></div>`;
     });
     renderLocation($("location"), site);
+    const tel = String(site.phone || "").replace(/[^\d+]/g, "");
+    $("cta-btns").innerHTML = [
+      tel ? `<a class="btn accent" href="tel:${tel}">전화로 문의하기</a>` : "",
+      safeUrl(site.kakao) ? `<a class="btn light" target="_blank" rel="noopener" href="${esc(safeUrl(site.kakao))}">카카오톡 문의</a>` : "",
+      `<a class="btn light" href="#loc-sec">오시는 길</a>`
+    ].join("");
   </script>
 </body>
 </html>

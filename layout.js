@@ -95,7 +95,7 @@ export function setAuth(s) { state = s; saveCache(s); renderAuth(); }
   if (document.getElementById("dh-hand")) return;
   const k = document.createElement("link");
   k.id = "dh-hand"; k.rel = "stylesheet";
-  k.href = "https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap";
+  k.href = "https://fonts.googleapis.com/css2?family=East+Sea+Dokdo&display=swap";
   document.head.appendChild(k);
 })();
 

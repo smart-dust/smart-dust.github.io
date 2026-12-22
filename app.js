@@ -449,20 +449,51 @@ export function sortSermons(list) {
 }
 export function sermonMeta(p) {
   const d = p.sermonDate ? dotDate(p.sermonDate) : fmtDate(p.createdAt);
-  return esc(d) + (p.preacher ? ` · ${esc(p.preacher)}` : "");
+  return [d, p.preacher, p.scripture].filter(Boolean).map(esc).join(" · ");
 }
+// 날짜 · 설교자 · 본문을 작은 알약으로
+export function sermonChips(p) {
+  const d = p.sermonDate ? dotDate(p.sermonDate) : fmtDate(p.createdAt);
+  const c = (cls, t) => (t ? `<span class="sm-chip ${cls}">${esc(t)}</span>` : "");
+  return `<div class="sm-meta">${c("d", d)}${c("p", p.preacher)}${c("s", p.scripture)}</div>`;
+}
+const thumbOf = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+const playBtn = `<span class="play" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></span>`;
+const skelCards = (n) => Array.from({ length: n }, () => `<div class="sk-card"><div class="sk-thumb"></div><i></i><i class="s"></i></div>`).join("");
 
-// 설교 영상
+// 설교 영상: 맨 위에 최신 설교를 크게, 아래에는 지난 설교를 카드로 (눌러야 재생돼요)
 export async function renderSermons(el, { limit = 0 } = {}) {
-  el.innerHTML = `<div class="skel"></div>`;
+  el.className = "sm-wrap";
+  el.innerHTML = `<div class="sm-latest sk"><div class="sk-thumb big"></div><div><i></i><i class="s"></i></div></div><div class="sm-grid">${skelCards(3)}</div>`;
   await ready;
   let list = sortSermons(await getPosts("sermon"));
   if (limit) list = list.slice(0, limit);
-  if (!list.length) { el.innerHTML = `<p class="empty">${status.denied ? DENIED_MSG : "아직 올라온 설교 영상이 없습니다."}</p>`; return; }
-  el.innerHTML = list.map((p) => {
+  if (!list.length) {
+    el.innerHTML = status.denied
+      ? `<p class="empty">${DENIED_MSG}</p>`
+      : `<div class="sm-empty"><div class="sm-grid">${skelCards(3)}</div><p><b>말씀 영상을 준비하고 있어요.</b><br>곧 이곳에서 주일 말씀을 다시 만나 볼 수 있어요.</p></div>`;
+    return;
+  }
+  const staff = (p) => (session.isStaff && !p.sample ? `<button type="button" class="chip-btn danger" data-del="${p.id}">삭제</button>` : "");
+  const sample = (p) => (p.sample ? '<span class="sample">예시</span> ' : "");
+  const [first, ...rest] = list;
+  const fid = ytId(first.url);
+  const latest = `<article class="sm-latest">
+    ${fid ? `<div class="embed"><iframe src="https://www.youtube.com/embed/${fid}" allowfullscreen loading="lazy" title="${esc(first.title)}"></iframe></div>` : ""}
+    <div class="sm-info"><span class="sm-badge">최신 설교</span><h3>${sample(first)}${esc(first.title)}</h3>${sermonChips(first)}${first.content ? `<p class="note">${rich(first.content)}</p>` : ""}${staff(first)}</div>
+  </article>`;
+  const card = (p) => {
     const id = ytId(p.url);
-    return `<article class="sermon">${id ? `<div class="embed"><iframe src="https://www.youtube.com/embed/${id}" allowfullscreen loading="lazy" title="${esc(p.title)}"></iframe></div>` : ""}<h3>${p.sample ? '<span class="sample">예시</span> ' : ""}${esc(p.title)}</h3><div class="d">${sermonMeta(p)}</div>${p.content ? `<p class="note">${rich(p.content)}</p>` : ""}${session.isStaff && !p.sample ? `<p style="margin-top:8px"><button type="button" class="chip-btn danger" data-del="${p.id}">삭제</button></p>` : ""}</article>`;
-  }).join("");
+    return `<article class="sm-card" data-id="${id || ""}">
+      <button type="button" class="sm-thumb" ${id ? "" : "disabled"} aria-label="${esc(p.title)} 재생">${id ? `<img src="${thumbOf(id)}" alt="" loading="lazy">` : ""}${playBtn}</button>
+      <h4>${sample(p)}${esc(p.title)}</h4>${sermonChips(p)}${staff(p)}
+    </article>`;
+  };
+  el.innerHTML = latest + (rest.length ? `<h3 class="sm-sub">지난 설교</h3><div class="sm-grid">${rest.map(card).join("")}</div>` : "");
+  el.querySelectorAll(".sm-card .sm-thumb").forEach((b) => (b.onclick = () => {
+    const id = b.closest(".sm-card").dataset.id; if (!id) return;
+    b.outerHTML = `<div class="embed"><iframe src="https://www.youtube.com/embed/${id}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen title="설교 영상"></iframe></div>`;
+  }));
   el.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
     if (!(await askConfirm("이 영상을 삭제할까요?"))) return;
     try { await removePost(b.dataset.del); renderSermons(el, { limit }); } catch (e) { console.error(e); toast("삭제하지 못했어요"); }
@@ -534,10 +565,15 @@ export function renderTimeline(text) {
 export function renderFaq(text) {
   return parseRows(text).map((r) => `<details class="faq"><summary>${esc(r[0] || "")}</summary><p>${rich(r.slice(1).join(" | "))}</p></details>`).join("");
 }
-export function renderPeopleTable(...texts) {
-  const rows = texts.flatMap((t) => parseRows(t));
-  if (!rows.length) return `<p class="empty">준비 중입니다.</p>`;
-  return `<div class="ptable"><div class="prow head"><span>직분</span><span>이름</span></div>${rows.map((r) => `<div class="prow"><span>${esc(r[0] || "")}</span><b>${esc(r[1] || "")}</b></div>`).join("")}</div>`;
+export function renderPeople(staff, leaders) {
+  const tbl = (title, text, cls) => {
+    const rows = parseRows(text);
+    if (!rows.length) return "";
+    return `<section class="pt ${cls}"><h3>${title}<small>${rows.length}</small></h3><ul>${rows.map((r) => `<li><span class="role">${esc(r[0] || "")}</span><b class="nm">${esc(r[1] || "")}</b></li>`).join("")}</ul></section>`;
+  };
+  const a = tbl("섬기는 분들", staff, "staff"), b = tbl("학생 임원", leaders, "leaders");
+  if (!a && !b) return `<p class="empty">준비 중입니다.</p>`;
+  return `<div class="people-grid${a && b ? " two" : ""}">${a}${b}</div>`;
 }
 export function renderTransport(text) {
   const rows = parseRows(text);

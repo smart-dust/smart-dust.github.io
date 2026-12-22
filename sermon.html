@@ -26,8 +26,8 @@
   <main id="main">
     <section class="sec" id="video">
       <div class="wrap sec-grid">
-        <div class="sec-head"><h2>설교영상</h2></div>
-        <div class="sermons" id="sermon-list"></div>
+        <div class="sec-head"><h2>설교 영상</h2><p>주일 말씀을 다시 들어 보세요.</p><a class="more link" id="yt-more" target="_blank" rel="noopener" hidden>유튜브 채널</a></div>
+        <div id="sermon-list"></div>
       </div>
     </section>
 
@@ -49,15 +49,16 @@
   <div id="site-footer"></div>
 
   <script type="module">
-    import { mountLayout, getSite, renderSermons, renderPostList, playlistId } from "./app.js";
+    import { mountLayout, getSite, renderSermons, renderPostList, playlistId, safeUrl, esc } from "./app.js";
     mountLayout("sermon");
     const $ = (id) => document.getElementById(id);
     renderSermons($("sermon-list"));
     renderPostList($("lesson-list"), "lesson", { empty: "아직 올라온 공과 자료가 없습니다.", search: true, pageSize: 10 });
     const site = await getSite();
+    if (safeUrl(site.youtube)) { $("yt-more").href = safeUrl(site.youtube); $("yt-more").hidden = false; }
     const pl = playlistId(site.playlist);
     if (pl) {
-      $("playlist-sec").hidden = false; $("chip-pl").hidden = false;
+      $("playlist-sec").hidden = false; 
       $("playlist").innerHTML = `<iframe src="https://www.youtube.com/embed/videoseries?list=${pl}" allowfullscreen loading="lazy" title="재생목록"></iframe>`;
     }
   </script>
